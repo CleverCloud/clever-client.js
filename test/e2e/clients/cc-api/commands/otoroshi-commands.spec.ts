@@ -43,6 +43,10 @@ describe('otoroshi commands', function () {
     expect(response.availableVersions).toBeInstanceOf(Array);
     expect(response.resources.entrypoint).toBeTypeOf('string');
     expect(response.resources.redisId).toBeTypeOf('string');
+    expect(response.resources.cellarId).toBeUndefined();
+    expect(response.resources.pulsarId).toBeUndefined();
+    expect(response.resources.elasticId).toBeUndefined();
+    expect(response.resources.postgresqlId).toBeUndefined();
     expect(response.api.url).toBeTypeOf('string');
     expect(response.api.user).toBeTypeOf('string');
     expect(response.api.secret).toBeTypeOf('string');

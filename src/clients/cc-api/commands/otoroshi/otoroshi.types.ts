@@ -30,10 +30,14 @@ export interface OtoroshiInfo {
     entrypoint: string;
     /** Identifier of the Redis© add-on holding the gateway configuration. */
     redisId: string;
+    /** Identifier of the Cellar add-on, on the instances that have one. */
+    cellarId?: string;
     /** Identifier of the Pulsar add-on events are pushed to, on the instances that have one. */
     pulsarId?: string;
     /** Identifier of the Elasticsearch add-on events are indexed into, on the instances that have one. */
     elasticId?: string;
+    /** Identifier of the PostgreSQL add-on events are exported to, on the instances that have one. */
+    postgresqlId?: string;
   };
   /** Optional capabilities turned on for this instance. */
   features: {
