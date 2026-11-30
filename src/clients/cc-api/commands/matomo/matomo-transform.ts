@@ -1,5 +1,6 @@
 import { sortBy } from '../../../../lib/utils.ts';
 import { toArray } from '../../../../utils/environment-utils.ts';
+import type { CheckMatomoVersionCommandOutput } from './check-matomo-version-command.types.ts';
 import type { MatomoInfo } from './matomo.types.ts';
 
 export function transformMatomoInfo(payload: any): MatomoInfo {
@@ -22,5 +23,14 @@ export function transformMatomoInfo(payload: any): MatomoInfo {
       kvId: payload.resources.kvId ?? undefined,
     },
     environment: sortBy(toArray(payload.envVars), 'name'),
+  };
+}
+
+export function transformMatomoVersionCheck(payload: any): CheckMatomoVersionCommandOutput {
+  return {
+    installed: payload.installed,
+    availableVersions: payload.available,
+    latest: payload.latest,
+    needUpdate: payload.needUpdate,
   };
 }
