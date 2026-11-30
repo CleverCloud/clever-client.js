@@ -32,8 +32,8 @@ export interface MatomoInfo {
     entrypoint: string;
     /** Identifier of the MySQL add-on holding the analytics data. */
     mysqlId: string;
-    /** Identifier of the Redis© add-on used as a cache. */
-    redisId: string;
+    /** Identifier of the Redis add-on used as a cache, on the instances that use one. */
+    redisId?: string;
     /** Identifier of the Materia KV add-on, on the instances that use one. */
     kvId?: string;
   };

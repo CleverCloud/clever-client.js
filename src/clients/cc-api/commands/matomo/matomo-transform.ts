@@ -13,7 +13,14 @@ export function transformMatomoInfo(payload: any): MatomoInfo {
     phpVersion: payload.phpVersion,
     accessUrl: payload.accessUrl,
     availableVersions: payload.availableVersions,
-    resources: payload.resources,
+    resources: {
+      // Always set: the API answers an error rather than a Matomo without its PHP application or its MySQL add-on.
+      entrypoint: payload.resources.entrypoint,
+      mysqlId: payload.resources.mysqlId,
+      // `null` on the instances without a Redis or a Materia KV add-on.
+      redisId: payload.resources.redisId ?? undefined,
+      kvId: payload.resources.kvId ?? undefined,
+    },
     environment: sortBy(toArray(payload.envVars), 'name'),
   };
 }
