@@ -15,8 +15,10 @@ export function transformOtoroshiInfo(response: any): OtoroshiInfo {
     resources: {
       entrypoint: response.resources.entrypoint,
       redisId: response.resources.redisId,
+      cellarId: response.resources.cellarId ?? undefined,
       pulsarId: response.resources.pulsarId ?? undefined,
       elasticId: response.resources.elasticId ?? undefined,
+      postgresqlId: response.resources.postgresqlId ?? undefined,
     },
     features: {
       networkGroup: response.features.networkGroup ?? undefined,
