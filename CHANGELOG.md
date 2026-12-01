@@ -1,5 +1,51 @@
 # Clever Client changelog
 
+## 12.6.13
+
+### Patch Changes
+
+- [#263](https://github.com/CleverCloud/clever-client.js/pull/263) [`b23af5e`](https://github.com/CleverCloud/clever-client.js/commit/b23af5edb08a78d9a03ecb5528bd0e12a5a029cd) - Add `GetMysqlInfoCommand` to read the details of a MySQL add-on
+
+- [#263](https://github.com/CleverCloud/clever-client.js/pull/263) [`aff1b87`](https://github.com/CleverCloud/clever-client.js/commit/aff1b87a96fbbd6656d96d1acb7364ded2dcc522) - Add `GetPostgresqlInfoCommand` to read the details of a PostgreSQL add-on
+
+- [#263](https://github.com/CleverCloud/clever-client.js/pull/263) [`cd739a2`](https://github.com/CleverCloud/clever-client.js/commit/cd739a24322a7f4c196a402944c08b5663d2b268) - Add `GetRedisInfoCommand` to read the details of a Redis add-on
+
+- [#261](https://github.com/CleverCloud/clever-client.js/pull/261) [`21678a4`](https://github.com/CleverCloud/clever-client.js/commit/21678a452690ce44cb6f4d7b8c06b0d4f9038ab7) - The type declarations now require TypeScript 5.0 or later
+  
+  They import each other with the `.ts` extension, which TypeScript resolves to the `.d.ts` files since 5.0.
+  With an older TypeScript, the imports of `@clevercloud/client` fail to resolve with `TS2691`, or lose their types with `skipLibCheck`.
+
+- [#264](https://github.com/CleverCloud/clever-client.js/pull/264) [`3097a4b`](https://github.com/CleverCloud/clever-client.js/commit/3097a4b304318f68feaff13e91beb54e91dd6b04) - Expose `monthlyActiveUsers` on the output of `GetKeycloakInfoCommand`, `UpdateKeycloakVersionCommand` and `CreateKeycloakNetworkGroupCommand`
+  
+  It counts the distinct users active since midnight UTC on the first day of the current month, and is `undefined` when the API cannot read it.
+
+- [#266](https://github.com/CleverCloud/clever-client.js/pull/266) [`c5819e6`](https://github.com/CleverCloud/clever-client.js/commit/c5819e649289ef5543837d7c2ba5739da39c5661) - **Breaking:** `MatomoInfo.resources.redisId` is now optional
+  
+  A Matomo add-on can now be deployed without Redis, and the API then sends `null`.
+  The client used to pass that `null` through: `redisId`, like `kvId`, is now `undefined` instead.
+  Check for `undefined` before using it:
+  
+  ```diff
+  -const redisId: string = matomo.resources.redisId;
+  +const redisId: string | undefined = matomo.resources.redisId;
+  +if (redisId != null) {
+  +  // link to the Redis add-on
+  +}
+  ```
+
+- [#266](https://github.com/CleverCloud/clever-client.js/pull/266) [`55c43d3`](https://github.com/CleverCloud/clever-client.js/commit/55c43d3240e92b7b57543da5dd131a458097db86) - Add `CheckMatomoVersionCommand` and `UpdateMatomoVersionCommand` to check and change the Matomo version of an add-on
+  
+  Moving a single-instance add-on to Matomo 6 or later also deletes its Redis add-on: the output of `UpdateMatomoVersionCommand` then has no `resources.redisId`.
+
+- [#265](https://github.com/CleverCloud/clever-client.js/pull/265) [`6afbe3a`](https://github.com/CleverCloud/clever-client.js/commit/6afbe3aecd61fbc01e7324d3a0e60bb1ed2b69cb) - Expose `resources.cellarId` and `resources.postgresqlId` on the output of `GetOtoroshiInfoCommand`, `UpdateOtoroshiVersionCommand` and `CreateOtoroshiNetworkGroupCommand`
+  
+  Both are `undefined` when the instance has no Cellar or no PostgreSQL exporter.
+
+- [#261](https://github.com/CleverCloud/clever-client.js/pull/261) [`086cb93`](https://github.com/CleverCloud/clever-client.js/commit/086cb93463de68f7be53098519351ad122675091) - Private state of the classes is now held in `_`-prefixed properties instead of native `#` private fields
+  
+  Instances of the clients, commands, streams and errors now show these properties when inspected, listed with `Object.keys()` or serialized with `JSON.stringify()`.
+  They are not part of the public API: read the public getters instead.
+
 ## 12.6.12
 
 ### Patch Changes
