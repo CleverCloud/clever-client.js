@@ -91,6 +91,26 @@ describe('Utils', () => {
       expect(result).toBe('2023-05-22T08:47:10.000Z');
     });
 
+    it('should drop any [zone] suffix', () => {
+      expect(normalizeDate('2024-01-01T12:00:00Z[GMT]')).toBe('2024-01-01T12:00:00.000Z');
+      expect(normalizeDate('2024-01-01T13:00:00+01:00[Europe/Paris]')).toBe('2024-01-01T12:00:00.000Z');
+    });
+
+    it('should read a date-time without offset as UTC, whatever the local time zone', () => {
+      const result = normalizeDate('2024-01-01T12:00:00.123');
+      expect(result).toBe('2024-01-01T12:00:00.123Z');
+    });
+
+    it('should keep the offset of a date-time', () => {
+      const result = normalizeDate('2024-01-01T12:00:00+02:00');
+      expect(result).toBe('2024-01-01T10:00:00.000Z');
+    });
+
+    it('should read a date without time as UTC midnight', () => {
+      const result = normalizeDate('2024-01-01');
+      expect(result).toBe('2024-01-01T00:00:00.000Z');
+    });
+
     it('should throw error for invalid date', () => {
       // @ts-expect-error deliberately passing an invalid date value to test the error path
       expect(() => normalizeDate({})).toThrow('Invalid date: [object Object]');
