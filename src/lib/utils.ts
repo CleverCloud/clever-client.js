@@ -41,16 +41,20 @@ export function toArray<T>(value: T | Array<T>): Array<T> {
 
 /**
  * Normalizes various date formats into an ISO string representation.
- * Handles Date objects, timestamps, and string dates including those with '[UTC]' suffix.
+ * Handles Date objects, timestamps, and string dates.
+ * It absorbs the quirks of the dates our APIs send:
+ * - a `[zone]` suffix (`[UTC]`, `[GMT]`, `[Europe/Paris]`) is dropped, the offset before it already pins the moment,
+ * - a date-time without offset is read as UTC, rather than as the local time `Date` would read it as.
  *
  * @param date - The date to normalize
  * @returns The date in ISO string format, or undefined if input is null/undefined
  * @throws {Error} If the input cannot be parsed as a valid date
  *
  * @example
- * normalizeDate(new Date('2023-01-01'))     // '2023-01-01T00:00:00.000Z'
- * normalizeDate('2023-01-01[UTC]')          // '2023-01-01T00:00:00.000Z'
- * normalizeDate(1672531200000)              // '2023-01-01T00:00:00.000Z'
+ * normalizeDate(new Date('2023-01-01'))          // '2023-01-01T00:00:00.000Z'
+ * normalizeDate('2023-01-01T12:00:00Z[UTC]')     // '2023-01-01T12:00:00.000Z'
+ * normalizeDate('2023-01-01T12:00:00')           // '2023-01-01T12:00:00.000Z'
+ * normalizeDate(1672531200000)                   // '2023-01-01T00:00:00.000Z'
  */
 export function normalizeDate(date: Date | string | number | null | undefined): string | undefined {
   if (date == null) {
@@ -64,10 +68,13 @@ export function normalizeDate(date: Date | string | number | null | undefined): 
   } else if (typeof date === 'number') {
     parsedDate = new Date(date);
   } else if (typeof date === 'string') {
-    // remove potential '[UTC]' suffix
-    const fixedDateString = date.replace(/(.+)(\[UTC])/g, '$1');
+    // drop a potential '[zone]' suffix: the offset before it already pins the moment
+    const withoutZoneId = date.replace(/\[[^\]]+]$/, '');
+    // a date-time without offset would be read as local time, our APIs send them in UTC
+    const hasTime = /T\d{2}:\d{2}/.test(withoutZoneId);
+    const hasOffset = /(Z|[+-]\d{2}:?\d{2})$/i.test(withoutZoneId);
 
-    parsedDate = new Date(fixedDateString);
+    parsedDate = new Date(hasTime && !hasOffset ? `${withoutZoneId}Z` : withoutZoneId);
   }
 
   if (parsedDate != null) {
