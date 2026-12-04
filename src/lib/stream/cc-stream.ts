@@ -46,7 +46,8 @@ export class CcStream {
   private _requestSignal: AbortSignal | undefined;
   private _closeDeferred: Deferred<CcStreamCloseReason> | undefined;
   private _lastReceivedMessageId: string | undefined;
-  private _lastContact: Date | undefined;
+  /** When the last message arrived, as a timestamp: a `Date` per message would be one more object per message. */
+  private _lastContact: number | undefined;
   private _retryCount = 0;
   private _hasBeenOpen = false;
   private _retryTimeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -390,13 +391,13 @@ export class CcStream {
     });
 
     this._state = 'open';
-    this._lastContact = new Date();
+    this._lastContact = Date.now();
     this._retryCount = 0;
     this._hasBeenOpen = true;
 
     this._heartbeatIntervalId = setInterval(() => {
-      const now = new Date();
-      const diff = now.getTime() - (this._lastContact?.getTime() ?? now.getTime());
+      const now = Date.now();
+      const diff = now - (this._lastContact ?? now);
       if (diff > this._config.heartbeatPeriod) {
         this._debugLog('Heartbeat timeout detected', {
           timeSinceLastContact: diff,
@@ -421,14 +422,18 @@ export class CcStream {
    * @param message - The received SSE message
    */
   private _onMessage(message: SseMessage): void {
-    this._lastContact = new Date();
+    this._lastContact = Date.now();
 
-    this._debugLog('SSE message received', {
-      event: message.event,
-      id: message.id,
-      dataLength: message.data ? message.data.length : 0,
-      timestamp: this._lastContact.toISOString(),
-    });
+    // A stream of logs carries thousands of messages per second: build the debug data only when it is printed.
+    const isDebugEnabled = this._config.isDebugEnabled;
+    if (isDebugEnabled) {
+      this._debugLog('SSE message received', {
+        event: message.event,
+        id: message.id,
+        dataLength: message.data ? message.data.length : 0,
+        timestamp: new Date(this._lastContact).toISOString(),
+      });
+    }
 
     switch (message.event) {
       case 'HEARTBEAT':
@@ -455,7 +460,9 @@ export class CcStream {
           this._lastReceivedMessageId = message.id;
         }
 
-        this._debugLog('Emitting custom event', { event: message.event, hasData: !!message.data });
+        if (isDebugEnabled) {
+          this._debugLog('Emitting custom event', { event: message.event, hasData: !!message.data });
+        }
         this._emit(message.event, message.data);
       }
     }

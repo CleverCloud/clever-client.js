@@ -739,6 +739,28 @@ describe('cc-stream', () => {
       expect(spiedStream.stubs.failure.mock.calls[0][0]).toBe(reason);
     });
 
+    it('request signal aborting from a listener should not emit the rest of the chunk', async () => {
+      const abortController = new AbortController();
+      const reason = new Error('navigated away');
+      const spiedStream = createAndSpyStream({ url: '/', signal: abortController.signal });
+      spiedStream.stream.on('EVENT', () => abortController.abort(reason));
+      vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
+        // both messages in one chunk, then a body that stays open
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('event: EVENT\ndata: a\n\nevent: EVENT\ndata: b\n\n'));
+          },
+        });
+        return Promise.resolve(new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } }));
+      });
+
+      void spiedStream.start();
+
+      await spiedStream.verifyCounts({ request: 1, open: 1, event: 1, retry: 0, failure: 1 }, 50);
+      expect(spiedStream.stubs.event.mock.calls[0][0]).toBe('a');
+      expect(spiedStream.stubs.failure.mock.calls[0][0]).toBe(reason);
+    });
+
     it('request signal aborting while paused should lead to a failure with its reason', async () => {
       const abortController = new AbortController();
       const reason = new Error('navigated away');

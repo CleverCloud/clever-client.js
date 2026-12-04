@@ -645,7 +645,7 @@ describe('clever-client', () => {
           _params: Parameters<CompositeCommand<'test', unknown, unknown>['compose']>[0],
           composer: Parameters<CompositeCommand<'test', unknown, unknown>['compose']>[1],
         ) {
-          void composer.send(simpleCommand(get('/path/subPath')), {
+          await composer.send(simpleCommand(get('/path/subPath')), {
             isCorsEnabled: true,
             cache: { ttl: 100 },
             timeout: 1000,
@@ -673,7 +673,7 @@ describe('clever-client', () => {
           _params: Parameters<CompositeCommand<'test', unknown, unknown>['compose']>[0],
           composer: Parameters<CompositeCommand<'test', unknown, unknown>['compose']>[1],
         ) {
-          void composer.send(simpleCommand(get('/path/subPath')));
+          await composer.send(simpleCommand(get('/path/subPath')));
           return Promise.resolve('result');
         }
 
