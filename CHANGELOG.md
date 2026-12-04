@@ -1,5 +1,13 @@
 # Clever Client changelog
 
+## 12.6.14
+
+### Patch Changes
+
+- [#267](https://github.com/CleverCloud/clever-client.js/pull/267) [`613dea1`](https://github.com/CleverCloud/clever-client.js/commit/613dea19ac520c2c1ef46476da7785300f7198ae) - Streams no longer build debug data for every message when debug is off
+
+- [#267](https://github.com/CleverCloud/clever-client.js/pull/267) [`b1005e5`](https://github.com/CleverCloud/clever-client.js/commit/b1005e54faeb00f823027e441c681bb01148a044) - Streams parse their messages with far fewer allocations, which cuts the garbage collection pauses of busy log streams, most of all in Firefox
+
 ## 12.6.13
 
 ### Patch Changes
