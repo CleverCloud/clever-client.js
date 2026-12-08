@@ -25,7 +25,7 @@ export class StreamAddonRuntimeLogCommand extends AbstractLogsStreamCommand<
     return {
       url: safeUrl`/v4/logs/organisations/${params.ownerId}/resources/${params.addonId}/logs`,
       queryParams: new QueryParams()
-        .append('limit', this._computeLimit())
+        .append('limit', params.limit)
         .append('since', normalizeDate(params.since))
         .append('until', normalizeDate(params.until))
         .append('filter', params.filter)

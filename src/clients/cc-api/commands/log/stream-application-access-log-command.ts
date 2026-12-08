@@ -27,7 +27,7 @@ export class StreamApplicationAccessLogCommand extends AbstractLogsStreamCommand
     return {
       url: safeUrl`/v4/accesslogs/organisations/${params.ownerId}/applications/${params.applicationId}/accesslogs`,
       queryParams: new QueryParams()
-        .append('limit', this._computeLimit())
+        .append('limit', params.limit)
         .append('since', normalizeDate(params.since))
         .append('until', normalizeDate(params.until))
         .append('field', params.fields)

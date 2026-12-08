@@ -1,12 +1,13 @@
 import { CcStream } from '../../../../lib/stream/cc-stream.ts';
 import type { CcStreamConfig, CcStreamRequestFactory } from '../../../../lib/stream/cc-stream.types.ts';
+import type { CcRequestParams } from '../../../../types/request.types.ts';
 import { CcApiStreamCommand } from '../../lib/cc-api-command.ts';
 
 /**
  * Base class for the commands that open a Server-Sent Events stream of log lines.
  *
  * Subclasses only have to name the SSE event carrying the logs and say how to turn its payload into a log
- * object. This class keeps track of how many lines were already delivered so that, when the stream is paused
+ * object. The stream they get keeps track of how many lines it already delivered so that, when it is paused
  * and resumed or retried after an error, the reconnection asks for the remaining lines only rather than
  * replaying the ones the caller already saw.
  */
@@ -14,28 +15,19 @@ export abstract class AbstractLogsStreamCommand<
   CommandInput extends { limit?: number },
   Log,
 > extends CcApiStreamCommand<CommandInput, LogsStream<Log>> {
-  private _logsCount = 0;
-
   createStream(requestFactory: CcStreamRequestFactory, config: CcStreamConfig): LogsStream<Log> {
-    const logTopicName = this._logTopicName();
-    const stream = new LogsStream<Log>(logTopicName, this._convertLog.bind(this), requestFactory, config);
-
-    // Count the number of logs, so we can adapt the "limit" query param on pause/resume or error/retry
-    this._logsCount = 0;
-    stream.on(logTopicName, () => {
-      this._logsCount++;
-    });
-
-    return stream;
+    return new LogsStream<Log>(
+      this._logTopicName(),
+      this._convertLog.bind(this),
+      requestFactory,
+      config,
+      this.params.limit,
+    );
   }
 
   protected abstract _logTopicName(): string;
 
   protected abstract _convertLog(_rawLog: unknown): Log;
-
-  protected _computeLimit(): null | number {
-    return this.params.limit == null ? null : Math.max(this.params.limit - this._logsCount, 0);
-  }
 }
 
 /**
@@ -45,16 +37,41 @@ export abstract class AbstractLogsStreamCommand<
 export class LogsStream<Log> extends CcStream {
   private _logTopicName: string;
   private _logConverter: (payload: unknown) => Log | null;
+  private _limit: number | undefined;
+  private _logsCount = 0;
 
+  /**
+   * @param logTopicName - The SSE event carrying the logs
+   * @param logConverter - Turns the payload of a log event into a log object, or `null` to skip it
+   * @param requestFactory - Factory function that creates the HTTP request of each attempt
+   * @param config - Stream configuration options
+   * @param limit - The number of logs the stream asks for, sent as the `limit` query param, if any
+   */
   constructor(
     logTopicName: string,
     logConverter: (payload: unknown) => Log | null,
     requestFactory: CcStreamRequestFactory,
     config: CcStreamConfig,
+    limit?: number,
   ) {
     super(requestFactory, config);
     this._logTopicName = logTopicName;
     this._logConverter = logConverter;
+    this._limit = limit;
+    this.on(logTopicName, () => {
+      this._logsCount++;
+    });
+  }
+
+  /**
+   * Lowers the `limit` query param by the logs already delivered, so that a reconnection after a pause or an
+   * error only asks for the remaining ones.
+   */
+  protected _adjustRequestParams(requestParams: Partial<CcRequestParams>): Partial<CcRequestParams> {
+    if (this._limit != null) {
+      requestParams.queryParams?.set('limit', Math.max(this._limit - this._logsCount, 0));
+    }
+    return requestParams;
   }
 
   /**
