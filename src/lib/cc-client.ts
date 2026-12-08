@@ -218,9 +218,10 @@ export class CcClient<Api extends string> {
     const transformedParams = (await this._transformParams(command, requestAndStreamConfig)) as CommandInput;
 
     const streamConfigWithDefaults = mergeStreamConfig(this._defaultStreamsConfig, requestAndStreamConfig);
-    return command.createStream(async () => {
-      const preparedRequestParams = await command.toRequestParams(transformedParams);
-      return this._prepareRequest(command, preparedRequestParams, requestAndStreamConfig, true);
+    return command.createStream(async (adjustRequestParams) => {
+      const requestParams = await command.toRequestParams(transformedParams);
+      const adjustedRequestParams = adjustRequestParams?.(requestParams) ?? requestParams;
+      return this._prepareRequest(command, adjustedRequestParams, requestAndStreamConfig, true);
     }, streamConfigWithDefaults);
   }
 

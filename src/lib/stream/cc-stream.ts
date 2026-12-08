@@ -1,4 +1,4 @@
-import type { SseMessage } from '../../types/request.types.ts';
+import type { CcRequestParams, SseMessage } from '../../types/request.types.ts';
 import { isCcClientError, isCcHttpError, isNetworkError } from '../../utils/error-utils.ts';
 import type { NetworkErrorCode } from '../error/cc-client-errors.ts';
 import { CcClientError } from '../error/cc-client-errors.ts';
@@ -245,7 +245,7 @@ export class CcStream {
       this._debugLog('State changed to connecting', { state: this._state, retryCount: this._retryCount });
 
       this._debugLog(`Forging HTTP request`);
-      const request = await this._requestFactory();
+      const request = await this._requestFactory((requestParams) => this._adjustRequestParams(requestParams));
 
       // pause() or close() was called while the request was being built
       if (connectionAttempt.isAbandoned) {
@@ -334,6 +334,17 @@ export class CcStream {
         );
       }
     }
+  }
+
+  /**
+   * Adjusts the request params of an attempt before they are sent.
+   * Override it when an attempt depends on what the previous ones received.
+   *
+   * @param requestParams - The request params of this attempt, a copy that can be changed in place
+   * @returns The request params to send
+   */
+  protected _adjustRequestParams(requestParams: Partial<CcRequestParams>): Partial<CcRequestParams> {
+    return requestParams;
   }
 
   /**

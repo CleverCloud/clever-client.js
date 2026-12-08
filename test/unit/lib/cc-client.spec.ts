@@ -166,6 +166,22 @@ describe('clever-client', () => {
       expect(spy.mock.calls[0][0]).toBe(transformedParams);
     });
 
+    it('should apply the adjuster the stream gives to its factory, before the request hook', async () => {
+      const onRequest = vi.fn<OnRequestHook>();
+      const client = createClient({ hooks: { onRequest } });
+      const command = streamCommand({ url: '/path/subPath', queryParams: new QueryParams({ limit: 10 }) });
+      const spy = vi.spyOn(command, 'createStream');
+
+      await client.stream(command);
+      const request = await spy.mock.calls[0][0]((requestParams) => {
+        requestParams.queryParams?.set('limit', 4);
+        return requestParams;
+      });
+
+      expect(onRequest.mock.calls[0][0].queryParams.get('limit')).toBe(4);
+      expect(request.queryParams?.get('limit')).toBe(4);
+    });
+
     it('should call `auth.applyOnRequestParams()`', async () => {
       const auth = new CcAuthApiToken('token');
       const spy = vi.spyOn(auth, 'applyOnRequestParams');
