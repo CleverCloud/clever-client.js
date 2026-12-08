@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HeadersBuilder } from '../../../../src/lib/request/headers-builder.ts';
 import { QueryParams } from '../../../../src/lib/request/query-params.ts';
 import {
+  copyRequestParams,
   delete_,
   get,
   head,
@@ -265,6 +266,28 @@ describe('RequestParamsBuilder', () => {
         queryParams: queryParams,
         headers: new HeadersBuilder().acceptJson().build(),
       });
+    });
+  });
+
+  describe('copyRequestParams', () => {
+    it('should copy the headers and the query params, so that changing the copy leaves the original as it is', () => {
+      const original = get('/path', new QueryParams({ limit: 10 }));
+
+      const copy = copyRequestParams(original);
+      copy.headers?.set('x-header', 'value');
+      copy.queryParams?.set('limit', 4);
+
+      expect(copy.url).toBe('/path');
+      expect(copy.headers?.get('accept')).toBe('application/json');
+      expect(original.headers?.get('x-header')).toBe(null);
+      expect(original.queryParams?.get('limit')).toBe(10);
+    });
+
+    it('should leave missing headers and query params missing', () => {
+      const copy = copyRequestParams({ url: '/path' });
+
+      expect(copy.headers).toBeUndefined();
+      expect(copy.queryParams).toBeUndefined();
     });
   });
 });
