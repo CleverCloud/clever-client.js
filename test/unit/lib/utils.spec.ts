@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CcClientError } from '../../../src/lib/error/cc-client-errors.ts';
 import {
   combineWithSignal,
   isAbsoluteUrl,
@@ -135,10 +136,101 @@ describe('Utils', () => {
       expect(result).toBe('https://example.com/');
     });
 
-    it('should handle empty string values', () => {
-      const result = safeUrl`https://example.com/${''}`;
-      expect(result).toBe('https://example.com/');
+    it('should accept empty values after the query', () => {
+      const result = safeUrl`/search?q=${''}&r=${null}&s=${undefined}`;
+      expect(result).toBe('/search?q=&r=&s=');
     });
+
+    it('should encode the characters that would change the path', () => {
+      const result = safeUrl`/applications/${'app'}/tags/${'a/b?c#d'}`;
+      expect(result).toBe('/applications/app/tags/a%2Fb%3Fc%23d');
+    });
+
+    it('should encode non-string values', () => {
+      const value = { toString: () => '../x' };
+      const result = safeUrl`/applications/${value}`;
+      expect(result).toBe('/applications/..%2Fx');
+    });
+
+    it('should accept values that only contain dots', () => {
+      const result = safeUrl`/tags/${'...'}/${'.a'}/${'a.'}`;
+      expect(result).toBe('/tags/.../.a/a.');
+    });
+
+    it('should interpolate null and undefined as an empty string', () => {
+      const result = safeUrl`/applications/${'app'}/tags/${null}${undefined}x`;
+      expect(result).toBe('/applications/app/tags/x');
+    });
+
+    it('should accept "." and ".." that are only part of a segment', () => {
+      const result = safeUrl`/invoices/${'.'}.html/${'..'}-${'x'}`;
+      expect(result).toBe('/invoices/..html/..-x');
+    });
+
+    it('should accept the "//" of an absolute URL', () => {
+      const result = safeUrl`https://example.com/${'a'}`;
+      expect(result).toBe('https://example.com/a');
+    });
+
+    it('should accept a "/" ending the template path', () => {
+      const result = safeUrl`/applications/${'app'}/tags/?q=${'x'}`;
+      expect(result).toBe('/applications/app/tags/?q=x');
+    });
+
+    it('should accept an empty value before a "/" ending the template path', () => {
+      const result = safeUrl`/applications/${'app'}/tags${''}/`;
+      expect(result).toBe('/applications/app/tags/');
+    });
+
+    for (const value of ['', null, undefined]) {
+      it(`should throw on a ${JSON.stringify(value) ?? 'undefined'} value between two "/"`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${value}/tags`);
+      });
+
+      it(`should throw on a ${JSON.stringify(value) ?? 'undefined'} last value after a "/"`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${'app'}/tags/${value}`);
+      });
+
+      it(`should throw on a ${JSON.stringify(value) ?? 'undefined'} last value after a "/" before the query`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${'app'}/tags/${value}?q=${'x'}`);
+      });
+    }
+
+    for (const segment of ['.', '..']) {
+      it(`should throw on a "${segment}" segment in the middle of the path`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${segment}/tags`);
+      });
+
+      it(`should throw on a "${segment}" segment at the end of the path`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${'app'}/tags/${segment}`);
+      });
+
+      it(`should throw on a "${segment}" segment from a non-string value`, () => {
+        const value = { toString: () => segment };
+        expectInvalidPathSegment(() => safeUrl`/applications/${value}`);
+      });
+
+      it(`should accept "${segment}" after the query`, () => {
+        const result = safeUrl`/search?q=${segment}&r=${segment}`;
+        expect(result).toBe(`/search?q=${segment}&r=${segment}`);
+      });
+
+      it(`should accept "${segment}" after the fragment`, () => {
+        const result = safeUrl`/page#${segment}`;
+        expect(result).toBe(`/page#${segment}`);
+      });
+    }
+
+    function expectInvalidPathSegment(build: () => string): void {
+      let error: unknown;
+      try {
+        build();
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(CcClientError);
+      expect((error as CcClientError).code).toBe('INVALID_PATH_SEGMENT');
+    }
   });
 
   describe('isAbsoluteUrl', () => {

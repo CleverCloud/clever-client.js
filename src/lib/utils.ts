@@ -5,6 +5,7 @@ import type {
   RequestCachePolicy,
 } from '../types/request.types.ts';
 import type { UnknownToClient } from '../types/utils.types.ts';
+import { CcClientError } from './error/cc-client-errors.ts';
 
 /**
  * Creates a new object with the specified properties omitted.
@@ -100,11 +101,21 @@ export function randomUUID(): Promise<string> {
 /**
  * Creates a safe URL by automatically encoding interpolated values using `encodeURIComponent()`.
  * Uses template literal syntax for clean and safe URL construction.
- * String values are URL-encoded while other types are converted to strings.
+ * Values are converted to strings, then URL-encoded, and `null` or `undefined` become an empty string.
+ *
+ * The path of the built URL, before any `?` or `#`, cannot hold an empty segment, `.` or `..`, nor end with
+ * an empty value placed right after a `/`.
+ * `encodeURIComponent()` leaves `.` and `..` as they are, and URL parsers resolve them as dot segments,
+ * even percent-encoded: `/applications/${appId}/tags/${'..'}` would target the application itself.
+ * An empty value between two `/` yields `//`, which servers may collapse into a single `/`, and an empty
+ * last value drops its segment: `/applications/${appId}/tags/${''}` would target the tag list.
+ * Such a URL throws instead, while a `/` the template itself ends its path with is kept.
  *
  * @param strings - The string literals from the template
  * @param values - The interpolated values to be encoded
  * @returns The safely constructed URL string
+ * @throws {CcClientError} With the `INVALID_PATH_SEGMENT` code, if the path holds an empty segment, `.` or `..`,
+ * or ends with an empty value placed right after a `/`
  *
  * @example
  * const name = 'John Doe';
@@ -114,10 +125,34 @@ export function randomUUID(): Promise<string> {
  */
 export function safeUrl(strings: TemplateStringsArray, ...values: Array<unknown>): string {
   let result = '';
+  // where each value starts in the result, to tell an empty last value from a `/` ending the template path
+  const valueOffsets = new Set<number>();
 
   strings.forEach((string, index) => {
-    result += string + encode(values[index]);
+    result += string;
+    if (index < values.length) {
+      valueOffsets.add(result.length);
+      result += encode(values[index]);
+    }
   });
+
+  // encoded values cannot hold a `?` nor a `#`, so the first one comes from the template
+  const beforeQuery = result.split(/[?#]/, 1)[0];
+  const path = beforeQuery.replace(/^[a-z][a-z\d+.-]*:\/\/[^/]*/i, '');
+  // the first segment is empty for a path starting with a `/`, the last one for a path ending with a `/`
+  const segments = path.split('/');
+  const isMalformed = segments.some(
+    (segment, index) =>
+      segment === '.' || segment === '..' || (segment === '' && index > 0 && index < segments.length - 1),
+  );
+  // encoded values cannot hold a `/`, so a value starting where the path ends after a `/` is empty
+  const endsWithEmptyValue = path.endsWith('/') && valueOffsets.has(beforeQuery.length);
+  if (isMalformed || endsWithEmptyValue) {
+    throw new CcClientError(
+      `Invalid path segment: "${result}" holds an empty, "." or ".." path segment`,
+      'INVALID_PATH_SEGMENT',
+    );
+  }
 
   return result;
 }
@@ -545,8 +580,7 @@ export function calculateCacheKey(requestParams: Partial<CcRequestParams>): stri
 
 /**
  * Safely encodes a value for URL inclusion.
- * String values are URL-encoded, other types are converted to string,
- * and null/undefined become empty string.
+ * Values are converted to string, then URL-encoded, and null/undefined become empty string.
  *
  * @param value - The value to encode
  * @returns The encoded string
@@ -561,12 +595,8 @@ function encode(value: unknown): string {
     return '';
   }
 
-  if (typeof value === 'string') {
-    return encodeURIComponent(value);
-  }
-
   // oxlint-disable-next-line typescript/no-base-to-string -- interpolated values are expected to be primitives that stringify meaningfully
-  return String(value);
+  return encodeURIComponent(String(value));
 }
 
 function mergeCache(

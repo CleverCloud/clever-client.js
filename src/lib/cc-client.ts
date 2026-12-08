@@ -130,7 +130,8 @@ export class CcClient<Api extends string> {
    * @param command - The command to execute
    * @param requestConfig - Optional request configuration that overrides the default
    * @returns The processed command response
-   * @throws {CcClientError} When there's a client-side error
+   * @throws {CcClientError} When the command cannot build its request params, like a path value that would change
+   * the target of the URL (`INVALID_PATH_SEGMENT`), or when there's another client-side error
    * @throws {CcHttpError} When there's a server-side error
    */
   async send<CommandInput, CommandOutput>(
