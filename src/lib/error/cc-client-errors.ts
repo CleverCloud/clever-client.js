@@ -1,5 +1,5 @@
 import type { CcRequest, CcResponse } from '../../types/request.types.ts';
-import { createBrand, setBrand } from '../utils.ts';
+import { createBrand, setBrand } from '../brand.ts';
 
 //--
 

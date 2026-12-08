@@ -1,5 +1,5 @@
+import { createBrand, hasBrand, setBrand } from '../../../lib/brand.ts';
 import { SimpleCommand } from '../../../lib/command/command.ts';
-import { createBrand, hasBrand, setBrand } from '../../../lib/utils.ts';
 import type { RedisHttpType } from '../types/redis-http.types.ts';
 
 // A cross-version contract, see createBrand()

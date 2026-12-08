@@ -1,3 +1,4 @@
+import { hasBrand } from '../lib/brand.ts';
 import type { CcRequestErrorCode } from '../lib/error/cc-client-errors.ts';
 import {
   CC_CLIENT_ERROR_BRAND,
@@ -10,7 +11,6 @@ import {
   type CcRequestError,
 } from '../lib/error/cc-client-errors.ts';
 import { TOO_MANY_REQUESTS_ERROR_CODE } from '../lib/error/handle-http-errors.ts';
-import { hasBrand } from '../lib/utils.ts';
 
 /**
  * The error classes are re-exported as types only: `lib/error/cc-client-errors.js` is not a package
@@ -19,7 +19,7 @@ import { hasBrand } from '../lib/utils.ts';
  * `instanceof`, which is what makes the class hierarchy an implementation detail we can still move.
  *
  * The predicates also recognize the errors raised by another copy of this package, which `instanceof`
- * does not: an application can end up bundling two of them (see `createBrand()` in `lib/utils.js`).
+ * does not: an application can end up bundling two of them (see `createBrand()` in `lib/brand.js`).
  */
 export type { CcClientError, CcHttpError, CcNetworkError, CcRequestError };
 

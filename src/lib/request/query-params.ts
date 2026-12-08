@@ -1,6 +1,7 @@
 import type { QueryParamValue } from '../../types/request.types.ts';
 import type { OneOrMany } from '../../types/utils.types.ts';
-import { createBrand, hasBrand, setBrand, toArray } from '../utils.ts';
+import { createBrand, hasBrand, setBrand } from '../brand.ts';
+import { toArray } from '../utils.ts';
 
 // A cross-version contract, see createBrand()
 const QUERY_PARAMS_BRAND = createBrand('QueryParams');
