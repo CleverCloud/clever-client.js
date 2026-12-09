@@ -1,6 +1,6 @@
 {
   "name": "@clevercloud/client",
-  "version": "12.6.15",
+  "version": "13.0.0",
   "description": "JavaScript REST client and utils for Clever Cloud's API",
   "keywords": [
     "api",
