@@ -38,7 +38,7 @@ export class CcApiClient extends CcClient<CcApiType> {
   /**
    * Resource ID resolver for translating between different ID formats
    */
-  private _resourceIdResolver: ResourceIdResolver;
+  private readonly _resourceIdResolver: ResourceIdResolver;
 
   /**
    * Creates a new Clever Cloud API client instance

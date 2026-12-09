@@ -35,9 +35,9 @@ export abstract class AbstractLogsStreamCommand<
  * exponential backoff, pause and resume) inherited from `CcStream`.
  */
 export class LogsStream<Log> extends CcStream {
-  private _logTopicName: string;
-  private _logConverter: (payload: unknown) => Log | null;
-  private _limit: number | undefined;
+  private readonly _logTopicName: string;
+  private readonly _logConverter: (payload: unknown) => Log | null;
+  private readonly _limit: number | undefined;
   private _logsCount = 0;
 
   /**

@@ -20,7 +20,7 @@ export class LocalStorageStore<T> implements Store<T> {
   /**
    * Key used to store data in localStorage
    */
-  private _storageKey: string;
+  private readonly _storageKey: string;
 
   /**
    * Creates a new localStorage-based store

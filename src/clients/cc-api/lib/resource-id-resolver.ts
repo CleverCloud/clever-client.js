@@ -39,12 +39,12 @@ export class ResourceIdResolver {
   /**
    * API client used to fetch resource information
    */
-  private _client: CcApiClient;
+  private readonly _client: CcApiClient;
 
   /**
    * Storage backend for the resource index
    */
-  private _indexStore: Store<ResourceIdIndex>;
+  private readonly _indexStore: Store<ResourceIdIndex>;
 
   /**
    * In-memory cache of resource mappings
@@ -66,7 +66,7 @@ export class ResourceIdResolver {
   /**
    * Gets the signal a caller aborts with, from the request configuration it resolves an id with
    */
-  private _getRequestSignal: (requestConfig: CcRequestConfigPartial | undefined) => AbortSignal | undefined;
+  private readonly _getRequestSignal: (requestConfig: CcRequestConfigPartial | undefined) => AbortSignal | undefined;
 
   /**
    * Creates a new ResourceIdResolver instance
