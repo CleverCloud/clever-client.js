@@ -268,6 +268,17 @@ logsStream.pause();
 logsStream.resume();
 ```
 
+## Which browsers are supported?
+
+This library targets the features that are [Baseline widely available](https://developer.mozilla.org/en-US/docs/Glossary/Baseline/Compatibility), as MDN defines it.
+This policy covers the whole package, the legacy `esm/` client included.
+A feature is Baseline newly available once it works in the latest version of each core browser: Chrome, Edge, Firefox and Safari, on desktop and mobile.
+It becomes widely available 30 months later.
+The window moves with time: we may use a feature as soon as it is widely available.
+Use a browser recent enough to support them, or polyfill what it lacks.
+
+The supported Node.js versions are set by the `engines` field of [`package.json`](package.json).
+
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE).
