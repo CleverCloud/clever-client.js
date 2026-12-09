@@ -1,5 +1,5 @@
-import fs from 'fs-extra';
+import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const distDir = fileURLToPath(new URL('../dist', import.meta.url));
-fs.removeSync(distDir);
+rmSync(distDir, { recursive: true, force: true });
