@@ -2,13 +2,13 @@ import type { CcRequest, CcResponse, RequestAdapter, RequestWrapper } from '../.
 import { isCcRequestError } from '../../utils/error-utils.ts';
 import { CcClientError, CcRequestError } from '../error/cc-client-errors.ts';
 import { asNetworkError } from '../error/network-error.ts';
+import { EVENT_STREAM_CONTENT_TYPE, isEventStreamRequest } from './event-stream.ts';
 import { fetchWithTimeout } from './fetch-with-timeout.ts';
 import { requestDebug } from './request-debug.ts';
 import { requestWithCache } from './request-with-cache.ts';
 import { requestWithDedupe } from './request-with-dedupe.ts';
 
 const JSON_TYPE = 'application/json';
-const EVENT_STREAM_CONTENT_TYPE = 'text/event-stream';
 
 const REQUEST_WRAPPERS: Array<RequestWrapper> = [requestWithCache, requestWithDedupe, requestDebug];
 
@@ -37,6 +37,7 @@ async function doRequest<CommandOutput>(request: CcRequest): Promise<CcResponse<
       headers: request.headers,
       body,
       mode: request.isCorsEnabled ? 'cors' : 'same-origin',
+      cache: getHttpCache(request),
       signal: request.signal,
     });
     const duration = new Date().getTime() - now;
@@ -166,6 +167,17 @@ async function getJsonResponseBody(fetchResponse: Response): Promise<unknown> {
   } catch {
     return text;
   }
+}
+
+/**
+ * The mode of the HTTP cache of the runtime for the request, `undefined` for its default.
+ *
+ * An event stream bypasses that cache, as `EventSource` does. A stream is never served from the cache, but Chromium
+ * still writes it there as it arrives. A reconnection to the same URL then finds the entry of the stream it replaces:
+ * when that stream is aborted at the same time, Chromium sends the reconnection twice.
+ */
+function getHttpCache(request: CcRequest): RequestCache | undefined {
+  return isEventStreamRequest(request) ? 'no-store' : undefined;
 }
 
 function getContentType(headers: Headers | undefined): string | null {

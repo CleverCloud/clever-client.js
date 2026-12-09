@@ -1,7 +1,6 @@
 import type { CcRequest, CcResponse, RequestAdapter } from '../../types/request.types.ts';
 import { calculateCacheKey, waitUnlessAborted } from '../utils.ts';
-
-const EVENT_STREAM_CONTENT_TYPE = 'text/event-stream';
+import { isEventStreamRequest } from './event-stream.ts';
 
 /**
  * A fetch shared by every caller sending the same request while it is pending.
@@ -25,7 +24,7 @@ export async function requestWithDedupe<CommandOutput>(
 
   // no dedupe on event streams: a stream body can only be read once, and the caller keeps reading it
   // long after the fetch resolved
-  if (request.headers?.get('accept') === EVENT_STREAM_CONTENT_TYPE) {
+  if (isEventStreamRequest(request)) {
     return handler<CommandOutput>(request);
   }
 

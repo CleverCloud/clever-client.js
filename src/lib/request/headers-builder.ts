@@ -1,7 +1,8 @@
+import { EVENT_STREAM_CONTENT_TYPE } from './event-stream.ts';
+
 const JSON_MIME_TYPE = 'application/json';
 const TEXT_PLAIN_MIME_TYPE = 'text/plain';
 const TEXT_HTML_MIME_TYPE = 'text/html';
-const EVENT_STREAM_CONTENT_TYPE = 'text/event-stream';
 
 /**
  * Helper to build headers
