@@ -8,7 +8,7 @@ const TEXT_HTML_MIME_TYPE = 'text/html';
  * Helper to build headers
  */
 export class HeadersBuilder {
-  private _headers: Headers;
+  private readonly _headers: Headers;
 
   constructor(headers?: Headers | Record<string, string> | null) {
     if (headers == null) {

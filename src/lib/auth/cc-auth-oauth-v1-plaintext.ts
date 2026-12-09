@@ -17,7 +17,7 @@ import { CcAuth } from './cc-auth.ts';
  * @see {@link https://oauth.net/core/1.0/#auth_header} OAuth 1.0 Authorization Header
  */
 export class CcAuthOauthV1Plaintext extends CcAuth {
-  private _oauthToken: OauthTokens;
+  private readonly _oauthToken: OauthTokens;
 
   /**
    * Creates a new OAuth v1 PLAINTEXT authentication instance.

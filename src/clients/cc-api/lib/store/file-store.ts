@@ -17,7 +17,7 @@ export class FileStore<T> implements Store<T> {
   /**
    * Path to the JSON file where data will be stored
    */
-  private _filePath: string;
+  private readonly _filePath: string;
 
   /**
    * Creates a new file-based store

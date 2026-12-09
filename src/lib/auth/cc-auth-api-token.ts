@@ -9,7 +9,7 @@ import { CcAuth } from './cc-auth.ts';
  * and can be used in both HTTP headers and URL parameters.
  */
 export class CcAuthApiToken extends CcAuth {
-  private _apiToken: string;
+  private readonly _apiToken: string;
 
   /**
    * Creates a new API token authentication instance.
