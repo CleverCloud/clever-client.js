@@ -1,5 +1,37 @@
 # Clever Client changelog
 
+## 13.0.0
+
+### Major Changes
+
+- [#273](https://github.com/CleverCloud/clever-client.js/pull/273) [`1568499`](https://github.com/CleverCloud/clever-client.js/commit/1568499dfc28c34e1de1dda72aaddecff1d86f64) - Require Node.js 24 or later
+  
+  The package now declares `"engines": { "node": ">=24" }`.
+  On Node.js 22, package managers enforcing `engines` refuse to install it.
+  Upgrade the Node.js runtime of your application to 24 or later before upgrading `@clevercloud/client`.
+  This entry is about Node.js only: browser support follows Baseline widely available, see the README.
+
+### Patch Changes
+
+- [#274](https://github.com/CleverCloud/clever-client.js/pull/274) [`1f2dbe9`](https://github.com/CleverCloud/clever-client.js/commit/1f2dbe9b959230c49388167fd0b5c9fcd232f914) - Rely on the browser features that are Baseline widely available
+  
+  The streams and the polling helpers now use `Promise.withResolvers()`.
+  The environment variables helpers use `Array.prototype.toSorted()`, those of the legacy `esm/` client included.
+  A browser lacking them needs a polyfill, or an upgrade.
+  The README now states this support policy, for the whole package.
+
+- [#272](https://github.com/CleverCloud/clever-client.js/pull/272) [`a4cc2f0`](https://github.com/CleverCloud/clever-client.js/commit/a4cc2f03177ac481d0cf2be0bef1f3f54f74d380) - Keep the streams out of the browser HTTP cache, so that Chromium no longer sends a reconnection twice
+
+- [#272](https://github.com/CleverCloud/clever-client.js/pull/272) [`0e7d240`](https://github.com/CleverCloud/clever-client.js/commit/0e7d2408def25d4e806c5b94687a5f9acccfd2bf) - Remove `cache` from the config `CcClient.stream()` accepts
+  
+  It had no effect: a stream is never served from the cache.
+  Remove it from your calls.
+  
+  ```diff
+  -const stream = await client.stream(command, { cache: { ttl: 5000 }, retry: null });
+  +const stream = await client.stream(command, { retry: null });
+  ```
+
 ## 12.6.15
 
 ### Patch Changes
