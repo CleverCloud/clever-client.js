@@ -1,5 +1,26 @@
 # Clever Client changelog
 
+## 12.6.15
+
+### Patch Changes
+
+- [#270](https://github.com/CleverCloud/clever-client.js/pull/270) [`9ea1942`](https://github.com/CleverCloud/clever-client.js/commit/9ea194263d7481d7cdff8cd8ad9852aaea96be82) - Streams opened from the same logs stream command no longer share their count of delivered logs
+  
+  A reconnection lowers its `limit` by the logs already delivered, and that count was kept on the command, so each new stream reset it for the others.
+
+- [#270](https://github.com/CleverCloud/clever-client.js/pull/270) [`3925136`](https://github.com/CleverCloud/clever-client.js/commit/3925136d1d4f8f5779a8819a21686bdbffa902ec) - Commands and `safeUrl` now reject a URL whose path would hold a `.`, `..` or empty segment, instead of sending a request to another resource
+  
+  A path value like a tag named `..` used to be resolved as a dot segment, so removing that tag targeted the application itself.
+  Such a command, or a `safeUrl` call building such a path, now throws a `CcClientError` with the `INVALID_PATH_SEGMENT` code before sending anything.
+  An empty value at the end of the path, right after a `/`, throws too, since it would target the parent collection.
+  `safeUrl` also percent-encodes non-string values now, as it already did for strings.
+
+- [#270](https://github.com/CleverCloud/clever-client.js/pull/270) [`7130f51`](https://github.com/CleverCloud/clever-client.js/commit/7130f515813c62a4ff480318e2c4676b1e2d75d5) - `client.stream()` now rejects when the command cannot build its request, instead of returning a stream that retries it on every attempt
+  
+  A malformed path, like an empty value, rejects with the same `INVALID_PATH_SEGMENT` error as `client.send()`.
+  `toRequestParams()` of a stream command is now called once, by `client.stream()`, and no longer before each attempt.
+  A custom stream command that changes its request from one attempt to the next has to do it in its stream, by overriding `_adjustRequestParams()`.
+
 ## 12.6.14
 
 ### Patch Changes
