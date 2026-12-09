@@ -266,6 +266,8 @@ export class CcStream {
 
       const response = await sendRequest<SseResponseBody>({
         ...request,
+        // a response that never ends cannot be served again: no cache, even if the default config of the client or
+        // the config of the command gives one
         cache: null,
         headers: headersBuilder.build(),
         signal: requestAbortController.signal,

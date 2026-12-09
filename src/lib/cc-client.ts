@@ -209,14 +209,15 @@ export class CcClient<Api extends string> {
    * Creates and returns a stream based on the provided command.
    *
    * @param command - The stream command to execute
-   * @param requestAndStreamConfig - Optional stream and request configuration that overrides the default
+   * @param requestAndStreamConfig - Optional stream and request configuration that overrides the default. It has no
+   * `cache`: a stream is never served from the cache.
    * @returns A promise that resolves to the created stream
    * @throws {CcClientError} When the command cannot build its request params, like a path value that would change
    * the target of the URL (`INVALID_PATH_SEGMENT`)
    */
   async stream<CommandInput, Stream extends CcStream>(
     command: StreamCommand<Api, CommandInput, Stream>,
-    requestAndStreamConfig?: CcStreamConfigPartial & CcRequestConfigPartial,
+    requestAndStreamConfig?: CcStreamConfigPartial & Omit<CcRequestConfigPartial, 'cache'>,
   ): Promise<Stream> {
     const transformedParams = (await this._transformParams(command, requestAndStreamConfig)) as CommandInput;
     // built before the stream exists, so that malformed params reject `stream()` as they reject `send()`,

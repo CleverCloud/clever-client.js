@@ -396,6 +396,32 @@ describe('request', () => {
 
       expect(spy.mock.lastCall![1]!.mode).toBe('cors');
     });
+
+    it('should bypass the HTTP cache of the runtime for an event stream', async () => {
+      await newScenario().when({ method: 'GET', path: '/api/test' }).respond({ status: 204 });
+      const spy = vi.spyOn(globalThis, 'fetch');
+
+      await sendRequest({
+        method: 'GET',
+        url: `/api/test`,
+        headers: new HeadersBuilder().acceptEventStream().build(),
+      });
+
+      expect(spy.mock.lastCall![1]!.cache).toBe('no-store');
+    });
+
+    it('should leave the HTTP cache of the runtime to its default for other requests', async () => {
+      await newScenario().when({ method: 'GET', path: '/api/test' }).respond({ status: 204 });
+      const spy = vi.spyOn(globalThis, 'fetch');
+
+      await sendRequest({
+        method: 'GET',
+        url: `/api/test`,
+        headers: new HeadersBuilder().acceptJson().build(),
+      });
+
+      expect(spy.mock.lastCall![1]!.cache).toBeUndefined();
+    });
   });
 
   describe('cache', () => {
