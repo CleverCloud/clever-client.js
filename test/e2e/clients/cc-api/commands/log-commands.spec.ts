@@ -6,7 +6,6 @@ import type {
 import { StreamApplicationAccessLogCommand } from '../../../../../src/clients/cc-api/commands/log/stream-application-access-log-command.ts';
 import { StreamApplicationRuntimeLogCommand } from '../../../../../src/clients/cc-api/commands/log/stream-application-runtime-log-command.ts';
 import type { CcStream } from '../../../../../src/lib/stream/cc-stream.ts';
-import { Deferred } from '../../../../../src/lib/utils.ts';
 import { checkDateFormat } from '../../../../lib/expect-utils.ts';
 import { e2eSupport, STATIC_LOGS_APPLICATION } from '../e2e-support.ts';
 
@@ -30,7 +29,7 @@ describe('log commands', function () {
     });
 
     it('should get application runtime logs', async () => {
-      const deferred = new Deferred<ApplicationRuntimeLog>();
+      const deferred = Promise.withResolvers<ApplicationRuntimeLog>();
 
       currentStream = (
         await support.client.stream(new StreamApplicationRuntimeLogCommand({ applicationId: STATIC_LOGS_APPLICATION }))
@@ -61,7 +60,7 @@ describe('log commands', function () {
     });
 
     it('should get application access logs', async function () {
-      const deferred = new Deferred<ApplicationAccessLog>();
+      const deferred = Promise.withResolvers<ApplicationAccessLog>();
 
       currentStream = (
         await support.client.stream(new StreamApplicationAccessLogCommand({ applicationId: STATIC_LOGS_APPLICATION }))

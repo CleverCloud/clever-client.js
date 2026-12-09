@@ -6,7 +6,7 @@ import { handleHttpErrors } from '../error/handle-http-errors.ts';
 import { asNetworkError, isFetchNetworkError } from '../error/network-error.ts';
 import { HeadersBuilder } from '../request/headers-builder.ts';
 import { sendRequest, SseResponseBody } from '../request/request.ts';
-import { combineWithSignal, Deferred } from '../utils.ts';
+import { combineWithSignal } from '../utils.ts';
 import type {
   CcStreamCloseReason,
   CcStreamConfig,
@@ -44,7 +44,7 @@ export class CcStream {
   private _eventTarget = new EventTarget();
   private _abandonConnectionAttempt: (() => void) | undefined;
   private _requestSignal: AbortSignal | undefined;
-  private _closeDeferred: Deferred<CcStreamCloseReason> | undefined;
+  private _closeDeferred: PromiseWithResolvers<CcStreamCloseReason> | undefined;
   private _lastReceivedMessageId: string | undefined;
   /** When the last message arrived, as a timestamp: a `Date` per message would be one more object per message. */
   private _lastContact: number | undefined;
@@ -97,7 +97,7 @@ export class CcStream {
     }
 
     if (this._closeDeferred == null) {
-      this._closeDeferred = new Deferred<CcStreamCloseReason>();
+      this._closeDeferred = Promise.withResolvers<CcStreamCloseReason>();
       void this._start();
     }
 

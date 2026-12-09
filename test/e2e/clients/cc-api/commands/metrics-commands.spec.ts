@@ -5,7 +5,6 @@ import { GetStatusCodeDistributionCommand } from '../../../../../src/clients/cc-
 import { StreamRequestsCommand } from '../../../../../src/clients/cc-api/commands/metrics/stream-requests-command.ts';
 import type { RequestLocation } from '../../../../../src/clients/cc-api/commands/metrics/stream-requests-command.types.ts';
 import type { CcStream } from '../../../../../src/lib/stream/cc-stream.ts';
-import { Deferred } from '../../../../../src/lib/utils.ts';
 import { checkDateFormat } from '../../../../lib/expect-utils.ts';
 import { e2eSupport, STATIC_LOGS_APPLICATION, STATIC_MYSQL_ADDON_ID } from '../e2e-support.ts';
 
@@ -95,7 +94,7 @@ describe('metrics commands', function () {
     });
 
     it('should stream live request locations', async () => {
-      const deferred: Deferred<Array<RequestLocation>> = new Deferred();
+      const deferred: PromiseWithResolvers<Array<RequestLocation>> = Promise.withResolvers();
 
       currentStream = (
         await support.client.stream(new StreamRequestsCommand({ applicationId: STATIC_LOGS_APPLICATION }))

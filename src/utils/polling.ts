@@ -1,5 +1,4 @@
 import { createBrand, hasBrand, setBrand } from '../lib/brand.ts';
-import { Deferred } from '../lib/utils.ts';
 
 // Cross-version contracts, see createBrand(). A composite command that polls lets these errors reach
 // its caller, who may test them with the predicates of another copy of this package.
@@ -91,9 +90,9 @@ export class Polling<T> {
   private _timer = new SingleTimer();
 
   /**
-   * Deferred promise that resolves when polling completes or rejects on error.
+   * Promise, with its resolvers, that resolves when polling completes or rejects on error.
    */
-  private _deferred: Deferred<T> | undefined;
+  private _deferred: PromiseWithResolvers<T> | undefined;
 
   /**
    * Creates a new Polling instance.
@@ -145,7 +144,7 @@ export class Polling<T> {
     // calculate end time if a timeout was provided
     this._endTime = this._timeout != null ? Date.now() + this._timeout : null;
     // create deferred
-    this._deferred = new Deferred<T>();
+    this._deferred = Promise.withResolvers<T>();
 
     // start polling
     this._running = true;

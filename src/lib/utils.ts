@@ -538,36 +538,6 @@ export function mergeRequestConfigPartial(
   return result;
 }
 
-/**
- * A Promise wrapper that provides external resolve/reject capabilities.
- *
- * @template T The type of the value that the promise will resolve to
- */
-export class Deferred<T> {
-  private _promise: Promise<T>;
-  private _resolve!: (value: T) => void;
-  private _reject!: (error: unknown) => void;
-
-  constructor() {
-    this._promise = new Promise((resolve, reject) => {
-      this._resolve = resolve;
-      this._reject = reject;
-    });
-  }
-
-  get promise(): Promise<T> {
-    return this._promise;
-  }
-
-  get resolve(): (value: T) => void {
-    return this._resolve;
-  }
-
-  get reject(): (error: unknown) => void {
-    return this._reject;
-  }
-}
-
 export function calculateCacheKey(requestParams: Partial<CcRequestParams>): string {
   const cacheParams = [
     requestParams.url,
