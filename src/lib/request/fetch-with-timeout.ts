@@ -1,7 +1,7 @@
 import { combineWithSignal } from '../utils.ts';
 
-// TODO: replace this by using AbortSignal.timeout() static method when it becomes widely available
-
+// not `AbortSignal.timeout()`: its timer cannot be cleared once the response arrives, so it would also abort
+// the reading of the body, and with it every SSE stream lasting longer than the timeout
 export function fetchWithTimeout(
   timeout: number,
   input: string | URL | Request,

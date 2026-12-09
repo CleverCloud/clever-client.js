@@ -8,7 +8,6 @@ import { QueryParams } from '../../../../src/lib/request/query-params.ts';
 import { requestWithCache } from '../../../../src/lib/request/request-with-cache.ts';
 import { CcStream } from '../../../../src/lib/stream/cc-stream.ts';
 import type { CcStreamConfig } from '../../../../src/lib/stream/cc-stream.types.ts';
-import { Deferred } from '../../../../src/lib/utils.ts';
 import type { CcRequest, CcRequestParams } from '../../../../src/types/request.types.ts';
 import { ForeignCcHttpError } from '../../../lib/foreign-copy.ts';
 import { sleep } from '../../../lib/timers.ts';
@@ -203,7 +202,7 @@ describe('cc-stream', () => {
   });
 
   it('starting stream should give the request factory an adjuster that applies `_adjustRequestParams()`', async () => {
-    const adjustedRequestParams = new Deferred<Partial<CcRequestParams>>();
+    const adjustedRequestParams = Promise.withResolvers<Partial<CcRequestParams>>();
     const stream = new (class extends CcStream {
       protected _adjustRequestParams(requestParams: Partial<CcRequestParams>): Partial<CcRequestParams> {
         requestParams.queryParams?.set('adjusted', 'yes');
@@ -612,7 +611,7 @@ describe('cc-stream', () => {
   });
 
   it('closing stream while forging the request should not connect', async () => {
-    const requestForged = new Deferred<void>();
+    const requestForged = Promise.withResolvers<void>();
     const stream = new CcStream(
       async () => {
         await requestForged.promise;

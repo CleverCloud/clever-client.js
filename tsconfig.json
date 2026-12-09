@@ -3,8 +3,8 @@
   "include": ["**/*", ".claude/hooks/*.ts"],
   "exclude": ["node_modules", "dist"],
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "NodeNext",
     // The code runs in the browser and in Node.js; TypeScript 7 only loads `@types/node` when listed here
     "types": ["node"],

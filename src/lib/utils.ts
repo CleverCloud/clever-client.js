@@ -259,7 +259,7 @@ export function sortBy<T extends object, K extends keyof T | ((item: T) => unkno
     return [];
   }
 
-  return [...array].sort((a, b) => {
+  return array.toSorted((a, b) => {
     for (const keyDefinition of keys) {
       const key = typeof keyDefinition === 'object' ? keyDefinition.key : keyDefinition;
       const getter: (item: T) => unknown = typeof key === 'function' ? key : (item) => item[key as keyof T];
@@ -414,7 +414,8 @@ export function unknownToClient<D extends string>(discriminant: D, payload: unkn
  * parentController.abort(); // childController.signal.aborted === true
  */
 export function combineWithSignal(abortController: AbortController, signal: AbortSignal): void {
-  // TODO: use AbortSignal.any static method when it becomes widely available
+  // not `AbortSignal.any()`: Node.js releases leaked the signals it combines, a leak reported again on Node.js 24
+  // and later, while this listener goes away with the controller
   if (signal != null && abortController.signal !== signal) {
     // a signal aborted already never dispatches its abort event again
     if (signal.aborted) {
@@ -536,36 +537,6 @@ export function mergeRequestConfigPartial(
     delete result.cache;
   }
   return result;
-}
-
-/**
- * A Promise wrapper that provides external resolve/reject capabilities.
- *
- * @template T The type of the value that the promise will resolve to
- */
-export class Deferred<T> {
-  private _promise: Promise<T>;
-  private _resolve!: (value: T) => void;
-  private _reject!: (error: unknown) => void;
-
-  constructor() {
-    this._promise = new Promise((resolve, reject) => {
-      this._resolve = resolve;
-      this._reject = reject;
-    });
-  }
-
-  get promise(): Promise<T> {
-    return this._promise;
-  }
-
-  get resolve(): (value: T) => void {
-    return this._resolve;
-  }
-
-  get reject(): (error: unknown) => void {
-    return this._reject;
-  }
 }
 
 export function calculateCacheKey(requestParams: Partial<CcRequestParams>): string {

@@ -323,7 +323,7 @@ export function toJson(variables: Array<EnvironmentVariable>): string {
   if (variables.length === 0) {
     return '[]';
   }
-  const sortedVariables = [...variables].sort((a, b) => a.name.localeCompare(b.name));
+  const sortedVariables = variables.toSorted((a, b) => a.name.localeCompare(b.name));
   return JSON.stringify(sortedVariables, null, 2);
 }
 
