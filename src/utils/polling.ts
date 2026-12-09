@@ -62,17 +62,17 @@ export class Polling<T> {
   /**
    * The async function to be called on each polling tick.
    */
-  private _asyncCallback: () => Promise<{ stop: true; value?: T } | { stop: false }>;
+  private readonly _asyncCallback: () => Promise<{ stop: true; value?: T } | { stop: false }>;
 
   /**
    * The delay in milliseconds to wait after each polling operation completes.
    */
-  private _delay: number;
+  private readonly _delay: number;
 
   /**
    * Optional timeout in milliseconds after which polling will stop.
    */
-  private _timeout: number | undefined;
+  private readonly _timeout: number | undefined;
 
   /**
    * The calculated end time for polling timeout. `null` if no timeout is set.
@@ -87,7 +87,7 @@ export class Polling<T> {
   /**
    * Timer instance used to schedule the next polling tick.
    */
-  private _timer = new SingleTimer();
+  private readonly _timer = new SingleTimer();
 
   /**
    * Promise, with its resolvers, that resolves when polling completes or rejects on error.
