@@ -414,7 +414,8 @@ export function unknownToClient<D extends string>(discriminant: D, payload: unkn
  * parentController.abort(); // childController.signal.aborted === true
  */
 export function combineWithSignal(abortController: AbortController, signal: AbortSignal): void {
-  // TODO: use AbortSignal.any static method when it becomes widely available
+  // not `AbortSignal.any()`: Node.js releases leaked the signals it combines, a leak reported again on Node.js 24
+  // and later, while this listener goes away with the controller
   if (signal != null && abortController.signal !== signal) {
     // a signal aborted already never dispatches its abort event again
     if (signal.aborted) {
