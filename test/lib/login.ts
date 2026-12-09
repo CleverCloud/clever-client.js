@@ -99,10 +99,10 @@ async function logoutUser(user: E2eUser): Promise<void> {
  * 4) postOauthAccessToken()
  */
 class OauthDance {
-  private _API_HOST: string;
-  private _OAUTH_CONSUMER_KEY: string;
-  private _OAUTH_CONSUMER_SECRET: string;
-  private _OAUTH_CONSUMER_CALLBACK_URL: string;
+  private readonly _API_HOST: string;
+  private readonly _OAUTH_CONSUMER_KEY: string;
+  private readonly _OAUTH_CONSUMER_SECRET: string;
+  private readonly _OAUTH_CONSUMER_CALLBACK_URL: string;
 
   constructor({
     API_HOST,
@@ -313,9 +313,6 @@ class OauthDance {
 
   //#region [4] get access token
 
-  oauthUserToken!: string | null;
-  oauthUserSecret!: string | null;
-
   /**
    * @throws {OauthDanceError}
    */
@@ -381,9 +378,9 @@ class AuthBackendError extends Error {
     Object.defineProperty(this.prototype, 'name', { value: 'AuthBackendError', writable: true, configurable: true });
   }
 
-  code: string;
-  statusCode: number;
-  details?: string;
+  readonly code: string;
+  readonly statusCode: number;
+  readonly details?: string;
 
   /**
    * @param message - The error message
