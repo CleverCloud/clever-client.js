@@ -1,7 +1,7 @@
 # @clevercloud/client
 
 JavaScript REST client for the Clever Cloud APIs, published on npm as `@clevercloud/client`.
-TypeScript, ESM only, run in Node.js (22 and later) and in browsers.
+TypeScript, ESM only, run in Node.js (24 and later) and in browsers.
 Node and pnpm versions are pinned in `mise.toml`.
 
 This file is the instruction set for AI coding agents.
