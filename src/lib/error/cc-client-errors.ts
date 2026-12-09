@@ -281,7 +281,7 @@ export class CcClientError extends Error {
     setBrand(this.prototype, CC_CLIENT_ERROR_BRAND);
   }
 
-  private _code: string;
+  private readonly _code: string;
 
   /**
    * Creates a new client error.
@@ -316,7 +316,7 @@ export class CcRequestError extends CcClientError {
     setBrand(this.prototype, CC_REQUEST_ERROR_BRAND);
   }
 
-  private _request: CcRequest;
+  private readonly _request: CcRequest;
 
   /**
    * Creates a new request error.
@@ -356,7 +356,7 @@ export class CcNetworkError extends CcRequestError {
     setBrand(this.prototype, CC_NETWORK_ERROR_BRAND);
   }
 
-  private _networkCode: NetworkErrorCode | null;
+  private readonly _networkCode: NetworkErrorCode | null;
 
   /**
    * Creates a new network error.
@@ -453,7 +453,7 @@ export class CcHttpError extends CcRequestError {
     setBrand(this.prototype, CC_HTTP_ERROR_BRAND);
   }
 
-  private _response: CcResponse<unknown>;
+  private readonly _response: CcResponse<unknown>;
 
   /**
    * Creates a new HTTP error.

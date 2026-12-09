@@ -94,14 +94,14 @@ const DEFAULT_STREAM_CONFIG: CcStreamConfig = {
  * ```
  */
 export class CcClient<Api extends string> {
-  private _baseUrl: string;
-  private _defaultRequestsConfig: CcRequestConfig;
-  private _defaultStreamsConfig: CcStreamConfig;
-  private _hooks: CcClientHooks;
-  private _auth: CcAuth | undefined;
-  private _paramsTransformer: CcClientParamsTransformer<Api> | undefined;
+  private readonly _baseUrl: string;
+  private readonly _defaultRequestsConfig: CcRequestConfig;
+  private readonly _defaultStreamsConfig: CcStreamConfig;
+  private readonly _hooks: CcClientHooks;
+  private readonly _auth: CcAuth | undefined;
+  private readonly _paramsTransformer: CcClientParamsTransformer<Api> | undefined;
   // held weakly, so that remembering an error does not keep it from being collected
-  private _reportedErrors = new WeakSet<object>();
+  private readonly _reportedErrors = new WeakSet<object>();
 
   /**
    * Creates a new CcClient instance

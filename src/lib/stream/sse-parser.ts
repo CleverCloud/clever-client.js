@@ -21,7 +21,7 @@ const COLON = 58;
  * - a message the stream ends in the middle of is not dispatched, but a CR ending the stream ends its line.
  */
 export class SseParser {
-  private _onMessage: (message: SseMessage) => void;
+  private readonly _onMessage: (message: SseMessage) => void;
   private _pending = '';
   private _message: SseMessage | undefined;
 

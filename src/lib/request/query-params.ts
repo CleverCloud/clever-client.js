@@ -11,7 +11,7 @@ export class QueryParams {
     setBrand(this.prototype, QUERY_PARAMS_BRAND);
   }
 
-  private _queryParams = new Map<string, OneOrMany<QueryParamValue> | undefined>();
+  private readonly _queryParams = new Map<string, OneOrMany<QueryParamValue> | undefined>();
 
   constructor(params?: Record<string, OneOrMany<QueryParamValue>> | QueryParams) {
     if (params != null) {

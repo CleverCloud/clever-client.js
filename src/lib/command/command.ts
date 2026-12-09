@@ -24,7 +24,7 @@ const COMPOSITE_COMMAND_BRAND = createBrand('CompositeCommand');
  * ```
  */
 export abstract class AbstractCommand<Api extends string, CommandInput> {
-  private _params: CommandInput;
+  private readonly _params: CommandInput;
 
   /**
    * Creates a new command instance with the given parameters

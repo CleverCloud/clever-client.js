@@ -38,10 +38,10 @@ const RECONNECTABLE_NETWORK_CODES = new Set<NetworkErrorCode>(['ENOTFOUND', 'EAD
  * for real-time data from the Clever Cloud API.
  */
 export class CcStream {
-  private _requestFactory: CcStreamRequestFactory;
-  private _config: CcStreamConfig;
+  private readonly _requestFactory: CcStreamRequestFactory;
+  private readonly _config: CcStreamConfig;
   private _state: CcStreamState = 'init';
-  private _eventTarget = new EventTarget();
+  private readonly _eventTarget = new EventTarget();
   private _abandonConnectionAttempt: (() => void) | undefined;
   private _requestSignal: AbortSignal | undefined;
   private _closeDeferred: PromiseWithResolvers<CcStreamCloseReason> | undefined;
@@ -53,7 +53,7 @@ export class CcStream {
   private _retryTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private _heartbeatIntervalId: ReturnType<typeof setInterval> | null = null;
   private _connectionStartTime: Date | null = null;
-  private _eventListeners = new Set<{ type: string; callback: EventListenerOrEventListenerObject }>();
+  private readonly _eventListeners = new Set<{ type: string; callback: EventListenerOrEventListenerObject }>();
 
   /**
    * Creates a new CcStream instance.
@@ -385,7 +385,7 @@ export class CcStream {
    * While connecting or open, the signal aborts the connection, which ends in #onError. Between two connections,
    * retrying or paused, nothing else would notice it before the next attempt.
    */
-  private _onRequestSignalAbort = (): void => {
+  private readonly _onRequestSignalAbort = (): void => {
     if (this._state === 'retrying' || this._state === 'paused') {
       this._closeWithError(this._requestSignal!.reason);
     }
@@ -636,7 +636,7 @@ export class CcStream {
  * @template T Type of the event data
  */
 export class CcStreamEvent<T> extends Event {
-  private _data: T;
+  private readonly _data: T;
 
   /**
    * Creates a new CcStreamEvent with the specified type and data.

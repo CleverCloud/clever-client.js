@@ -192,8 +192,8 @@ function getContentType(headers: Headers | undefined): string | null {
  * imported by the streams, so that an application sending commands alone does not ship it.
  */
 export class SseResponseBody {
-  private _response: Response;
-  private _signal: AbortSignal | undefined;
+  private readonly _response: Response;
+  private readonly _signal: AbortSignal | undefined;
 
   constructor(response: Response, signal: AbortSignal | undefined) {
     this._response = response;
