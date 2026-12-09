@@ -1,9 +1,19 @@
-import type { CcRequest } from '../../types/request.types.ts';
+import type { CcRequest, CcRequestParams } from '../../types/request.types.ts';
 import type { SelfOrPromise } from '../../types/utils.types.ts';
 import type { CcClientError } from '../error/cc-client-errors.ts';
 
-/** Factory function that creates HTTP requests for streaming */
-export type CcStreamRequestFactory = () => SelfOrPromise<CcRequest>;
+/**
+ * Adjusts the request params of a stream attempt before they are sent, like a logs stream lowering its `limit` by
+ * the logs it already delivered.
+ * It receives a copy for this attempt only, so it can change it in place, and returns the params to send.
+ */
+export type CcStreamRequestParamsAdjuster = (requestParams: Partial<CcRequestParams>) => Partial<CcRequestParams>;
+
+/**
+ * Factory function that creates the HTTP request of each attempt of a stream.
+ * It applies the given adjuster on the request params before the request hook and the auth see them.
+ */
+export type CcStreamRequestFactory = (adjustRequestParams?: CcStreamRequestParamsAdjuster) => SelfOrPromise<CcRequest>;
 
 /** Configuration options for CcStream instances */
 export interface CcStreamConfig {

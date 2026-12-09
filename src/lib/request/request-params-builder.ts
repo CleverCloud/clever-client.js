@@ -1,6 +1,6 @@
 import type { CcRequestParams, RequestBody } from '../../types/request.types.ts';
 import { HeadersBuilder } from './headers-builder.ts';
-import type { QueryParams } from './query-params.ts';
+import { QueryParams } from './query-params.ts';
 
 export function get(url: string, queryParams?: QueryParams): Partial<CcRequestParams> {
   return {
@@ -85,6 +85,20 @@ export function delete_(url: string, queryParams?: QueryParams): Partial<CcReque
     url,
     queryParams,
     headers: new HeadersBuilder().acceptJson().build(),
+  };
+}
+
+/**
+ * Copies request params, with their own headers and query params, so that changing the copy leaves them as they are.
+ *
+ * @param requestParams - The request params to copy
+ * @returns The copy
+ */
+export function copyRequestParams(requestParams: Partial<CcRequestParams>): Partial<CcRequestParams> {
+  return {
+    ...requestParams,
+    headers: requestParams.headers == null ? undefined : new Headers(requestParams.headers),
+    queryParams: requestParams.queryParams == null ? undefined : new QueryParams(requestParams.queryParams),
   };
 }
 

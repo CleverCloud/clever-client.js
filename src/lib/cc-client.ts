@@ -13,6 +13,7 @@ import { type CompositeCommand, isCompositeCommand, type SimpleCommand } from '.
 import { CcClientError } from './error/cc-client-errors.ts';
 import { handleHttpErrors } from './error/handle-http-errors.ts';
 import { QueryParams } from './request/query-params.ts';
+import { copyRequestParams } from './request/request-params-builder.ts';
 import { sendRequest } from './request/request.ts';
 import type { CcStream } from './stream/cc-stream.ts';
 import type { CcStreamConfig, CcStreamConfigPartial, RetryConfig } from './stream/cc-stream.types.ts';
@@ -130,7 +131,8 @@ export class CcClient<Api extends string> {
    * @param command - The command to execute
    * @param requestConfig - Optional request configuration that overrides the default
    * @returns The processed command response
-   * @throws {CcClientError} When there's a client-side error
+   * @throws {CcClientError} When the command cannot build its request params, like a path value that would change
+   * the target of the URL (`INVALID_PATH_SEGMENT`), or when there's another client-side error
    * @throws {CcHttpError} When there's a server-side error
    */
   async send<CommandInput, CommandOutput>(
@@ -209,17 +211,25 @@ export class CcClient<Api extends string> {
    * @param command - The stream command to execute
    * @param requestAndStreamConfig - Optional stream and request configuration that overrides the default
    * @returns A promise that resolves to the created stream
+   * @throws {CcClientError} When the command cannot build its request params, like a path value that would change
+   * the target of the URL (`INVALID_PATH_SEGMENT`)
    */
   async stream<CommandInput, Stream extends CcStream>(
     command: StreamCommand<Api, CommandInput, Stream>,
     requestAndStreamConfig?: CcStreamConfigPartial & CcRequestConfigPartial,
   ): Promise<Stream> {
     const transformedParams = (await this._transformParams(command, requestAndStreamConfig)) as CommandInput;
+    // built before the stream exists, so that malformed params reject `stream()` as they reject `send()`,
+    // rather than failing every attempt of the stream
+    const requestParams = await command.toRequestParams(transformedParams);
 
     const streamConfigWithDefaults = mergeStreamConfig(this._defaultStreamsConfig, requestAndStreamConfig);
-    return command.createStream(async () => {
-      const preparedRequestParams = await command.toRequestParams(transformedParams);
-      return this._prepareRequest(command, preparedRequestParams, requestAndStreamConfig, true);
+    return command.createStream(async (adjustRequestParams) => {
+      // each attempt changes its own copy, so that what the adjuster, the request hook and the auth add does not
+      // pile up from one attempt to the next
+      const attemptRequestParams = copyRequestParams(requestParams);
+      const adjustedRequestParams = adjustRequestParams?.(attemptRequestParams) ?? attemptRequestParams;
+      return this._prepareRequest(command, adjustedRequestParams, requestAndStreamConfig, true);
     }, streamConfigWithDefaults);
   }
 

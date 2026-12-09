@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CcClientError } from '../../../src/lib/error/cc-client-errors.ts';
 import {
   combineWithSignal,
-  createBrand,
-  hasBrand,
   isAbsoluteUrl,
   isUrlWithinBaseUrl,
   merge,
@@ -13,7 +12,6 @@ import {
   pickDefined,
   randomUUID,
   safeUrl,
-  setBrand,
   sortBy,
   toArray,
   unknownToClient,
@@ -138,10 +136,101 @@ describe('Utils', () => {
       expect(result).toBe('https://example.com/');
     });
 
-    it('should handle empty string values', () => {
-      const result = safeUrl`https://example.com/${''}`;
-      expect(result).toBe('https://example.com/');
+    it('should accept empty values after the query', () => {
+      const result = safeUrl`/search?q=${''}&r=${null}&s=${undefined}`;
+      expect(result).toBe('/search?q=&r=&s=');
     });
+
+    it('should encode the characters that would change the path', () => {
+      const result = safeUrl`/applications/${'app'}/tags/${'a/b?c#d'}`;
+      expect(result).toBe('/applications/app/tags/a%2Fb%3Fc%23d');
+    });
+
+    it('should encode non-string values', () => {
+      const value = { toString: () => '../x' };
+      const result = safeUrl`/applications/${value}`;
+      expect(result).toBe('/applications/..%2Fx');
+    });
+
+    it('should accept values that only contain dots', () => {
+      const result = safeUrl`/tags/${'...'}/${'.a'}/${'a.'}`;
+      expect(result).toBe('/tags/.../.a/a.');
+    });
+
+    it('should interpolate null and undefined as an empty string', () => {
+      const result = safeUrl`/applications/${'app'}/tags/${null}${undefined}x`;
+      expect(result).toBe('/applications/app/tags/x');
+    });
+
+    it('should accept "." and ".." that are only part of a segment', () => {
+      const result = safeUrl`/invoices/${'.'}.html/${'..'}-${'x'}`;
+      expect(result).toBe('/invoices/..html/..-x');
+    });
+
+    it('should accept the "//" of an absolute URL', () => {
+      const result = safeUrl`https://example.com/${'a'}`;
+      expect(result).toBe('https://example.com/a');
+    });
+
+    it('should accept a "/" ending the template path', () => {
+      const result = safeUrl`/applications/${'app'}/tags/?q=${'x'}`;
+      expect(result).toBe('/applications/app/tags/?q=x');
+    });
+
+    it('should accept an empty value before a "/" ending the template path', () => {
+      const result = safeUrl`/applications/${'app'}/tags${''}/`;
+      expect(result).toBe('/applications/app/tags/');
+    });
+
+    for (const value of ['', null, undefined]) {
+      it(`should throw on a ${JSON.stringify(value) ?? 'undefined'} value between two "/"`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${value}/tags`);
+      });
+
+      it(`should throw on a ${JSON.stringify(value) ?? 'undefined'} last value after a "/"`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${'app'}/tags/${value}`);
+      });
+
+      it(`should throw on a ${JSON.stringify(value) ?? 'undefined'} last value after a "/" before the query`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${'app'}/tags/${value}?q=${'x'}`);
+      });
+    }
+
+    for (const segment of ['.', '..']) {
+      it(`should throw on a "${segment}" segment in the middle of the path`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${segment}/tags`);
+      });
+
+      it(`should throw on a "${segment}" segment at the end of the path`, () => {
+        expectInvalidPathSegment(() => safeUrl`/applications/${'app'}/tags/${segment}`);
+      });
+
+      it(`should throw on a "${segment}" segment from a non-string value`, () => {
+        const value = { toString: () => segment };
+        expectInvalidPathSegment(() => safeUrl`/applications/${value}`);
+      });
+
+      it(`should accept "${segment}" after the query`, () => {
+        const result = safeUrl`/search?q=${segment}&r=${segment}`;
+        expect(result).toBe(`/search?q=${segment}&r=${segment}`);
+      });
+
+      it(`should accept "${segment}" after the fragment`, () => {
+        const result = safeUrl`/page#${segment}`;
+        expect(result).toBe(`/page#${segment}`);
+      });
+    }
+
+    function expectInvalidPathSegment(build: () => string): void {
+      let error: unknown;
+      try {
+        build();
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(CcClientError);
+      expect((error as CcClientError).code).toBe('INVALID_PATH_SEGMENT');
+    }
   });
 
   describe('isAbsoluteUrl', () => {
@@ -755,54 +844,5 @@ describe('Utils', () => {
         expect(config.cache).toEqual({ mode: 'reload', ttl: 1000 });
       });
     });
-  });
-});
-
-describe('brands', () => {
-  const brand = createBrand('TestKind');
-
-  class Base {
-    static {
-      setBrand(this.prototype, brand);
-    }
-  }
-
-  class Sub extends Base {}
-
-  it('should namespace the brand in the global symbol registry, so that every copy of the client shares it', () => {
-    expect(brand).toBe(Symbol.for('@clevercloud/client/TestKind'));
-  });
-
-  it('should brand the instances of the class and of its subclasses', () => {
-    expect(hasBrand(new Base(), brand)).toBe(true);
-    expect(hasBrand(new Sub(), brand)).toBe(true);
-  });
-
-  it('should recognize an instance branded by another class with the same key', () => {
-    class Foreign {
-      static {
-        Object.defineProperty(this.prototype, Symbol.for('@clevercloud/client/TestKind'), { value: true });
-      }
-    }
-
-    expect(hasBrand(new Foreign(), brand)).toBe(true);
-  });
-
-  it('should keep the brand out of the own and enumerable properties', () => {
-    const instance = new Sub();
-
-    expect(Reflect.ownKeys(instance)).toEqual([]);
-    expect(JSON.stringify(instance)).toBe('{}');
-    // oxlint-disable-next-line typescript/no-misused-spread -- dropping the prototype is what the test checks
-    expect(hasBrand({ ...instance }, brand)).toBe(false);
-  });
-
-  it('should not recognize anything else', () => {
-    expect(hasBrand(new (class {})(), brand)).toBe(false);
-    expect(hasBrand(new Base(), createBrand('OtherKind'))).toBe(false);
-    expect(hasBrand({ [brand]: 'yes' }, brand)).toBe(false);
-    expect(hasBrand(null, brand)).toBe(false);
-    expect(hasBrand(undefined, brand)).toBe(false);
-    expect(hasBrand('string', brand)).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ import { requestWithCache } from '../../../../src/lib/request/request-with-cache
 import { CcStream } from '../../../../src/lib/stream/cc-stream.ts';
 import type { CcStreamConfig } from '../../../../src/lib/stream/cc-stream.types.ts';
 import { Deferred } from '../../../../src/lib/utils.ts';
-import type { CcRequest } from '../../../../src/types/request.types.ts';
+import type { CcRequest, CcRequestParams } from '../../../../src/types/request.types.ts';
 import { ForeignCcHttpError } from '../../../lib/foreign-copy.ts';
 import { sleep } from '../../../lib/timers.ts';
 import type { SpiedStream, Stubs } from './cc-stream.spec.types.ts';
@@ -200,6 +200,26 @@ describe('cc-stream', () => {
     void spiedStream.start();
 
     await spiedStream.verifyCounts({ request: 1 });
+  });
+
+  it('starting stream should give the request factory an adjuster that applies `_adjustRequestParams()`', async () => {
+    const adjustedRequestParams = new Deferred<Partial<CcRequestParams>>();
+    const stream = new (class extends CcStream {
+      protected _adjustRequestParams(requestParams: Partial<CcRequestParams>): Partial<CcRequestParams> {
+        requestParams.queryParams?.set('adjusted', 'yes');
+        return requestParams;
+      }
+    })(
+      (adjustRequestParams) => {
+        adjustedRequestParams.resolve(adjustRequestParams!({ url: '/', queryParams: new QueryParams() }));
+        throw new Error('no request needed');
+      },
+      { retry: null, isDebugEnabled: false, heartbeatPeriod: 20, healthcheckInterval: 10 },
+    );
+
+    stream.start().catch(() => {});
+
+    expect((await adjustedRequestParams.promise).queryParams?.get('adjusted')).toBe('yes');
   });
 
   it('GET request should open stream', async () => {

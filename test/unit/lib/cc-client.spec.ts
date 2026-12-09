@@ -5,13 +5,14 @@ import { CcAuthApiToken } from '../../../src/lib/auth/cc-auth-api-token.ts';
 import type { CcAuth } from '../../../src/lib/auth/cc-auth.ts';
 import { CcClient } from '../../../src/lib/cc-client.ts';
 import { CompositeCommand, SimpleCommand } from '../../../src/lib/command/command.ts';
-import { type CcClientError, CcHttpError } from '../../../src/lib/error/cc-client-errors.ts';
+import { CcClientError, CcHttpError } from '../../../src/lib/error/cc-client-errors.ts';
 import { HeadersBuilder } from '../../../src/lib/request/headers-builder.ts';
 import { QueryParams } from '../../../src/lib/request/query-params.ts';
 import { get, post } from '../../../src/lib/request/request-params-builder.ts';
 import { CcStream } from '../../../src/lib/stream/cc-stream.ts';
 import type { CcStreamConfig, CcStreamRequestFactory } from '../../../src/lib/stream/cc-stream.types.ts';
 import { StreamCommand } from '../../../src/lib/stream/stream-command.ts';
+import { safeUrl } from '../../../src/lib/utils.ts';
 import type { CcClientConfig, CcClientParamsTransformer } from '../../../src/types/client.types.ts';
 import type { OnRequestHook, OnResponseHook } from '../../../src/types/hook.types.ts';
 import type { CcRequestParams } from '../../../src/types/request.types.ts';
@@ -164,6 +165,22 @@ describe('clever-client', () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy.mock.calls[0][0]).toBe(transformedParams);
+    });
+
+    it('should apply the adjuster the stream gives to its factory, before the request hook', async () => {
+      const onRequest = vi.fn<OnRequestHook>();
+      const client = createClient({ hooks: { onRequest } });
+      const command = streamCommand({ url: '/path/subPath', queryParams: new QueryParams({ limit: 10 }) });
+      const spy = vi.spyOn(command, 'createStream');
+
+      await client.stream(command);
+      const request = await spy.mock.calls[0][0]((requestParams) => {
+        requestParams.queryParams?.set('limit', 4);
+        return requestParams;
+      });
+
+      expect(onRequest.mock.calls[0][0].queryParams.get('limit')).toBe(4);
+      expect(request.queryParams?.get('limit')).toBe(4);
     });
 
     it('should call `auth.applyOnRequestParams()`', async () => {
@@ -931,7 +948,8 @@ describe('clever-client', () => {
       const spy = vi.spyOn(command, 'toRequestParams');
 
       const stream = await client.stream(command);
-      expect(spy).toHaveBeenCalledTimes(0);
+      // built once, before the stream exists
+      expect(spy).toHaveBeenCalledTimes(1);
 
       await newScenario()
         .when({ method: 'GET', path: '/path/subPath' })
@@ -943,6 +961,43 @@ describe('clever-client', () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy.mock.calls[0][0]).toEqual({ param: 'param' });
+    });
+
+    it('should reject with an `INVALID_PATH_SEGMENT` error, without creating the stream, when the path is malformed', async () => {
+      const command = new (class MyCommand extends TestStreamCommand {
+        toRequestParams() {
+          return get(safeUrl`/path/${''}/subPath`);
+        }
+      })();
+      const spy = vi.spyOn(command, 'createStream');
+
+      await expectPromiseThrows(client.stream(command), (err: CcClientError) => {
+        expect(err).toBeInstanceOf(CcClientError);
+        expect(err.code).toBe('INVALID_PATH_SEGMENT');
+      });
+      expect(spy).toHaveBeenCalledTimes(0);
+    });
+
+    it('should give each attempt its own copy of the request params', async () => {
+      const onRequest: OnRequestHook = (requestParams) => {
+        requestParams.headers.append('x-hook', 'hook');
+        requestParams.queryParams.append('hook', 'hook');
+      };
+      const client = createClient({ hooks: { onRequest } });
+      const command = streamCommand({ url: '/path/subPath', queryParams: new QueryParams({ limit: 10 }) });
+      const spy = vi.spyOn(command, 'createStream');
+
+      await client.stream(command);
+      const requestFactory = spy.mock.calls[0][0];
+      await requestFactory((requestParams) => {
+        requestParams.queryParams?.set('limit', 4);
+        return requestParams;
+      });
+      const request = await requestFactory();
+
+      expect(request.headers?.get('x-hook')).toBe('hook');
+      expect(request.queryParams?.get('hook')).toBe('hook');
+      expect(request.queryParams?.get('limit')).toBe(10);
     });
 
     it('should give the stream a factory of the request built from `command.toRequestParams()`', async () => {

@@ -5,6 +5,7 @@ import type {
   RequestCachePolicy,
 } from '../types/request.types.ts';
 import type { UnknownToClient } from '../types/utils.types.ts';
+import { CcClientError } from './error/cc-client-errors.ts';
 
 /**
  * Creates a new object with the specified properties omitted.
@@ -100,11 +101,21 @@ export function randomUUID(): Promise<string> {
 /**
  * Creates a safe URL by automatically encoding interpolated values using `encodeURIComponent()`.
  * Uses template literal syntax for clean and safe URL construction.
- * String values are URL-encoded while other types are converted to strings.
+ * Values are converted to strings, then URL-encoded, and `null` or `undefined` become an empty string.
+ *
+ * The path of the built URL, before any `?` or `#`, cannot hold an empty segment, `.` or `..`, nor end with
+ * an empty value placed right after a `/`.
+ * `encodeURIComponent()` leaves `.` and `..` as they are, and URL parsers resolve them as dot segments,
+ * even percent-encoded: `/applications/${appId}/tags/${'..'}` would target the application itself.
+ * An empty value between two `/` yields `//`, which servers may collapse into a single `/`, and an empty
+ * last value drops its segment: `/applications/${appId}/tags/${''}` would target the tag list.
+ * Such a URL throws instead, while a `/` the template itself ends its path with is kept.
  *
  * @param strings - The string literals from the template
  * @param values - The interpolated values to be encoded
  * @returns The safely constructed URL string
+ * @throws {CcClientError} With the `INVALID_PATH_SEGMENT` code, if the path holds an empty segment, `.` or `..`,
+ * or ends with an empty value placed right after a `/`
  *
  * @example
  * const name = 'John Doe';
@@ -114,10 +125,34 @@ export function randomUUID(): Promise<string> {
  */
 export function safeUrl(strings: TemplateStringsArray, ...values: Array<unknown>): string {
   let result = '';
+  // where each value starts in the result, to tell an empty last value from a `/` ending the template path
+  const valueOffsets = new Set<number>();
 
   strings.forEach((string, index) => {
-    result += string + encode(values[index]);
+    result += string;
+    if (index < values.length) {
+      valueOffsets.add(result.length);
+      result += encode(values[index]);
+    }
   });
+
+  // encoded values cannot hold a `?` nor a `#`, so the first one comes from the template
+  const beforeQuery = result.split(/[?#]/, 1)[0];
+  const path = beforeQuery.replace(/^[a-z][a-z\d+.-]*:\/\/[^/]*/i, '');
+  // the first segment is empty for a path starting with a `/`, the last one for a path ending with a `/`
+  const segments = path.split('/');
+  const isMalformed = segments.some(
+    (segment, index) =>
+      segment === '.' || segment === '..' || (segment === '' && index > 0 && index < segments.length - 1),
+  );
+  // encoded values cannot hold a `/`, so a value starting where the path ends after a `/` is empty
+  const endsWithEmptyValue = path.endsWith('/') && valueOffsets.has(beforeQuery.length);
+  if (isMalformed || endsWithEmptyValue) {
+    throw new CcClientError(
+      `Invalid path segment: "${result}" holds an empty, "." or ".." path segment`,
+      'INVALID_PATH_SEGMENT',
+    );
+  }
 
   return result;
 }
@@ -544,60 +579,8 @@ export function calculateCacheKey(requestParams: Partial<CcRequestParams>): stri
 }
 
 /**
- * Creates the brand of a kind of object, so that it can be recognized across copies of this package.
- *
- * `instanceof` only recognizes the instances of the very class it is given. An application whose
- * dependencies resolve two versions of `@clevercloud/client` bundles two copies of every class, and an
- * object built with one copy is not an instance of the other copy's class: a command built with one is
- * not recognized by a client built with the other, an error raised by one escapes the guards of the
- * other. A `Symbol.for()` key lives in the global symbol registry, which every copy shares, so the
- * brand one copy sets is the brand the other one checks.
- *
- * This makes every brand a contract between versions: a version released today recognizes the
- * objects of versions released years from now. Once released, a brand must never be renamed or
- * removed, and the kind it names must keep the members the client relies on.
- *
- * The contract runs both ways for a composite command: the client hands its own composer to the
- * foreign `compose()`, which sends its sub-commands through it. The `Composer` signature and
- * every member the client reads on a simple command (`getRequestConfig()`, `isIdempotent()`,
- * `toRequestParams()`, and so on) are therefore part of it too, so a change to either is a change
- * between versions.
- *
- * @param kind - The name of the kind, namespaced under `@clevercloud/client/`
- * @returns The brand, to give to {@link setBrand} and {@link hasBrand}
- */
-export function createBrand(kind: string): symbol {
-  return Symbol.for(`@clevercloud/client/${kind}`);
-}
-
-/**
- * Brands every instance of a class, subclasses included, as being of a given kind.
- *
- * Call it from a static block of the base class. The brand is set on its prototype so that every
- * subclass inherits it, and is not enumerable so that it stays out of `Object.keys()` and
- * `JSON.stringify()`.
- *
- * @param prototype - The prototype of the base class of the kind
- * @param brand - The brand of the kind, from {@link createBrand}
- */
-export function setBrand(prototype: object, brand: symbol): void {
-  Object.defineProperty(prototype, brand, { value: true });
-}
-
-/**
- * Whether the given value carries the given brand, whichever copy of this package created it.
- *
- * @param value - The value to test
- * @param brand - The brand of the kind, from {@link createBrand}
- */
-export function hasBrand(value: unknown, brand: symbol): boolean {
-  return typeof value === 'object' && value !== null && (value as Record<symbol, unknown>)[brand] === true;
-}
-
-/**
  * Safely encodes a value for URL inclusion.
- * String values are URL-encoded, other types are converted to string,
- * and null/undefined become empty string.
+ * Values are converted to string, then URL-encoded, and null/undefined become empty string.
  *
  * @param value - The value to encode
  * @returns The encoded string
@@ -612,12 +595,8 @@ function encode(value: unknown): string {
     return '';
   }
 
-  if (typeof value === 'string') {
-    return encodeURIComponent(value);
-  }
-
   // oxlint-disable-next-line typescript/no-base-to-string -- interpolated values are expected to be primitives that stringify meaningfully
-  return String(value);
+  return encodeURIComponent(String(value));
 }
 
 function mergeCache(
