@@ -259,7 +259,7 @@ export function sortBy<T extends object, K extends keyof T | ((item: T) => unkno
     return [];
   }
 
-  return [...array].sort((a, b) => {
+  return array.toSorted((a, b) => {
     for (const keyDefinition of keys) {
       const key = typeof keyDefinition === 'object' ? keyDefinition.key : keyDefinition;
       const getter: (item: T) => unknown = typeof key === 'function' ? key : (item) => item[key as keyof T];
