@@ -50,7 +50,6 @@ export function transformKubernetesCluster(payload: any): KubernetesCluster {
     locationId: payload.locationId,
     features: transformKubernetesClusterFeatures(payload.features),
     nodeGroups: payload.nodeGroups,
-    standaloneNodeGroups: payload.standaloneNodeGroups,
     loadBalancers: payload.loadBalancers,
     storageUsageBytes: payload.storageUsageBytes ?? undefined,
   };

@@ -160,11 +160,6 @@ export interface KubernetesClusterNodeGroupSummary {
 }
 
 /**
- * A node group that is not attached to any cluster, listed without its nodes.
- */
-export type KubernetesClusterStandaloneNodeGroupSummary = Omit<KubernetesClusterNodeGroupSummary, 'nodes'>;
-
-/**
  * Size of a cluster load balancer. The suffix is how many instances back it: `duo`, `quattro` or
  * `octo`.
  */
@@ -227,8 +222,6 @@ export interface KubernetesCluster {
   features?: KubernetesClusterFeatures;
   /** The node groups attached to the cluster. */
   nodeGroups: Array<KubernetesClusterNodeGroupSummary>;
-  /** Node groups created for this owner but not attached to any cluster. */
-  standaloneNodeGroups: Array<KubernetesClusterStandaloneNodeGroupSummary>;
   /** The load balancers fronting the cluster. */
   loadBalancers: Array<KubernetesClusterLoadBalancer>;
   /** Persistent storage claimed by the cluster, in bytes. Absent when it has no CSI driver. */
