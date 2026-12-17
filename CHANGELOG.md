@@ -1,5 +1,23 @@
 # Clever Client changelog
 
+## 13.0.1
+
+### Patch Changes
+
+- [#277](https://github.com/CleverCloud/clever-client.js/pull/277) [`a337f0f`](https://github.com/CleverCloud/clever-client.js/commit/a337f0f511421382966557e1f54c9bef5b57effb) - Remove `KubernetesCluster.standaloneNodeGroups` and the `KubernetesClusterStandaloneNodeGroupSummary` type
+  
+  The Kubernetes API no longer has standalone nodes and no longer returns the field.
+  Nothing replaces it: every worker node of a cluster belongs to one of its `nodeGroups`.
+  
+  ```diff
+  -const groups = [...cluster.nodeGroups, ...cluster.standaloneNodeGroups];
+  +const groups = cluster.nodeGroups;
+  ```
+  
+  ```diff
+  -import type { KubernetesClusterStandaloneNodeGroupSummary } from '@clevercloud/client/cc-api-commands/kubernetes/kubernetes.types.js';
+  ```
+
 ## 13.0.0
 
 ### Major Changes
