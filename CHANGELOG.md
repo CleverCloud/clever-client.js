@@ -1,5 +1,31 @@
 # Clever Client changelog
 
+## 13.0.1
+
+### Patch Changes
+
+- [#279](https://github.com/CleverCloud/clever-client.js/pull/279) [`3798705`](https://github.com/CleverCloud/clever-client.js/commit/379870564c7822991f25e87863a4d72d2ad1f3cb) - Add the commands managing Materia TS add-ons:
+  
+  - `GetMateriaTsInfoCommand` and `UpdateMateriaTsCommand` read the add-on, and change its quotas and its token renewal period
+  - `GetMateriaTsQuotaBoundsCommand` gives the values these options accept
+  - `GetMateriaTsUsageCommand` and `GetMateriaTsStatsCommand` give the usage of each quota, and the statistics over time
+  - `ListMateriaTsTokenCommand`, `GetMateriaTsTokenCommand`, `CreateMateriaTsTokenCommand`, `UpdateMateriaTsTokenCommand` and `DeleteMateriaTsTokenCommand` manage the tokens
+  - `GetMateriaTsClassLabelsCommand` gives the labels of a class of series
+
+- [#277](https://github.com/CleverCloud/clever-client.js/pull/277) [`a337f0f`](https://github.com/CleverCloud/clever-client.js/commit/a337f0f511421382966557e1f54c9bef5b57effb) - Remove `KubernetesCluster.standaloneNodeGroups` and the `KubernetesClusterStandaloneNodeGroupSummary` type
+  
+  The Kubernetes API no longer has standalone nodes and no longer returns the field.
+  Nothing replaces it: every worker node of a cluster belongs to one of its `nodeGroups`.
+  
+  ```diff
+  -const groups = [...cluster.nodeGroups, ...cluster.standaloneNodeGroups];
+  +const groups = cluster.nodeGroups;
+  ```
+  
+  ```diff
+  -import type { KubernetesClusterStandaloneNodeGroupSummary } from '@clevercloud/client/cc-api-commands/kubernetes/kubernetes.types.js';
+  ```
+
 ## 13.0.0
 
 ### Major Changes
