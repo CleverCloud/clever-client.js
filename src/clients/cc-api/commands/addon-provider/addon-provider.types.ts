@@ -69,9 +69,8 @@ export interface AddonProviderPlan {
   /** Monthly price of the plan, in the provider's billing currency. */
   price: number;
   /**
-   * Identifier of the matching price in the billing system, absent when the plan has none recorded.
-   * @renamedFrom `price_id`
-   * @converted lowercased
+   * Identifier of the matching price in the billing system, in lowercase, absent when the plan has none recorded.
+   * @renamedFrom `priceSlug`
    */
   priceId?: string;
   /** Values the plan gives to the provider features, sorted by name. */
