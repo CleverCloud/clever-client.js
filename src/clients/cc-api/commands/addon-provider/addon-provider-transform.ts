@@ -41,7 +41,7 @@ export function transformAddonProviderPlan(payload: any): AddonProviderPlan {
     price: payload.price,
     slug: payload.slug,
     zones: payload.zones,
-    priceId: payload.price_id?.toLowerCase(),
+    priceId: payload.priceSlug ?? undefined,
     features: sortBy(payload.features.map(transformAddonProviderPlanFeature), 'name'),
   };
 }
