@@ -73,11 +73,7 @@ export interface Application {
    * @converted sorted by domain
    */
   domains: Array<Domain>;
-  /**
-   * When the application was created.
-   * @renamedFrom `creationDate`
-   * @converted to an ISO date string
-   */
+  /** When the application was created. */
   createdAt: string;
   /**
    * Unix timestamp of the last deployment.

@@ -34,13 +34,21 @@ function getAddonPayload() {
       features: [{ name: 'Memory', type: 'FILESIZE', value: '1 GB', computable_value: '1073741824', name_code: 'ram' }],
       zones: ['par'],
     },
-    creationDate: 1757500000000,
+    creationDate: 1757500000089,
+    createdAt: '2025-09-10T10:26:40.089Z',
     configKeys: ['POSTGRESQL_ADDON_URI', 'POSTGRESQL_ADDON_HOST'],
   };
 }
 
 describe('addon-transform', () => {
   describe('transformAddon', () => {
+    // the API still sends the deprecated `creationDate`, a timestamp of the same instant
+    it('should publish the `createdAt` the API sends', () => {
+      const addon = transformAddon(getAddonPayload());
+
+      expect(addon.createdAt).toBe('2025-09-10T10:26:40.089Z');
+    });
+
     it('should map the provider instead of publishing the payload', () => {
       const addon = transformAddon(getAddonPayload());
 

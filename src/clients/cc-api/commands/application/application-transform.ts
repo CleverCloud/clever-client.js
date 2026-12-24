@@ -36,7 +36,7 @@ export function transformApplication(payload: any): Application {
       payload.vhosts?.map((domain: any) => ({ domain: domain.fqdn })),
       'domain',
     ),
-    createdAt: normalizeDate(payload.creationDate)!,
+    createdAt: normalizeDate(payload.createdAt)!,
     lastDeployedAt: payload.last_deploy,
     isArchived: payload.archived,
     hasStickySessions: payload.stickySessions,
