@@ -95,9 +95,8 @@ export interface ProductRuntimeFlavor {
    */
   cpuPriorityOffset: number;
   /**
-   * Identifier of the matching price in the billing system, absent when the flavor has none recorded.
-   * @renamedFrom `price_id`
-   * @converted lowercased
+   * Identifier of the matching price in the billing system, in lowercase, absent when the flavor has none recorded.
+   * @renamedFrom `priceSlug`
    */
   priceId?: string;
   /** The memory, in a form ready to be displayed. */
