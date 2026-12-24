@@ -22,11 +22,7 @@ export interface Addon {
   provider: AddonProvider;
   /** Pricing plan the add-on is currently subscribed to. */
   plan: AddonProviderPlan;
-  /**
-   * When the add-on was provisioned.
-   * @renamedFrom `creationDate`
-   * @converted to an ISO date string
-   */
+  /** When the add-on was provisioned. */
   createdAt: string;
   /** Names of the environment variables the add-on exposes to linked applications. Sorted. */
   configKeys: Array<string>;

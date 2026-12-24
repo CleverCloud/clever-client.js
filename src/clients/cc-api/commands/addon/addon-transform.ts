@@ -13,7 +13,7 @@ export function transformAddon(payload: any): Addon {
     zoneId: payload.zoneId,
     provider: transformAddonProvider(payload.provider),
     plan: transformAddonProviderPlan(payload.plan),
-    createdAt: normalizeDate(payload.creationDate)!,
+    createdAt: normalizeDate(payload.createdAt)!,
     configKeys: payload.configKeys.sort(),
   };
 }
