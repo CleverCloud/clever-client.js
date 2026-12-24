@@ -33,7 +33,7 @@ export function transformOrganisation(payload: any): Organisation {
     emergencyNumber: payload.emergencyNumber,
     canPayWithSepa: payload.canSEPA,
     isTrusted: payload.isTrusted,
-    contextFlags: payload.contextFlags ?? [],
+    contextFlags: payload.contextFlags,
   };
 }
 
@@ -77,7 +77,7 @@ function transformUserSummary(payload: any): UserSummary {
     partnerId: payload.partnerId,
     partnerName: payload.partnerName,
     partnerConsoleUrl: payload.partnerConsoleUrl,
-    contextFlags: payload.contextFlags ?? [],
+    contextFlags: payload.contextFlags,
   };
 }
 
@@ -144,7 +144,7 @@ function transformBaseOrganisationSummary(payload: any, productsPayload: any): B
     isPremium: payload.cleverEnterprise,
     emergencyNumber: payload.emergencyNumber,
     isTrusted: payload.isTrusted,
-    contextFlags: payload.contextFlags ?? [],
+    contextFlags: payload.contextFlags,
   };
 }
 
